@@ -60,27 +60,41 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({
     }
   };
 
+  const getFormattedFileBase = (): string => {
+    if (!session) return 'interview';
+    const date = new Date(session.startedAt);
+    const pad = (n: number) => n.toString().padStart(2, '0');
+    const timestampStr = `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}_${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`;
+    const titleSlug = (session.metadata.title || 'interview')
+      .replace(/[^a-z0-9_-]/gi, '_')
+      .replace(/_+/g, '_')
+      .replace(/^_+|_+$/g, '');
+    return `${titleSlug}_${session.sessionId}_${timestampStr}`;
+  };
+
   const handleDownloadAudio = () => {
     if (!audioBlob || !session) return;
     const a = document.createElement('a');
     a.href = URL.createObjectURL(audioBlob);
-    a.download = `${session.metadata.title.replace(/[^a-z0-9_-]/gi, '_')}.${format}`;
+    a.download = `${getFormattedFileBase()}.${format}`;
     a.click();
   };
 
   const handleDownloadMetadataJSON = () => {
     if (!session) return;
+    const filename = `${getFormattedFileBase()}.${format}`;
     const exportData = {
       session: session.metadata,
       markers: session.markers,
       recordedAt: new Date(session.startedAt).toISOString(),
       durationMs: session.durationMs,
       format,
+      audioFileName: filename,
     };
     const jsonBlob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(jsonBlob);
-    a.download = `${session.metadata.sessionId}_metadata.json`;
+    a.download = `${getFormattedFileBase()}_metadata.json`;
     a.click();
   };
 
@@ -88,10 +102,12 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({
     if (!session || !audioBlob) return;
     setIsUploading(true);
     try {
+      const filename = `${getFormattedFileBase()}.${format}`;
       const res = await osdkService.uploadInterviewToFoundry(
         session.metadata,
         session.markers,
-        audioBlob
+        audioBlob,
+        filename
       );
       setUploadResult(res);
     } catch (err: any) {
@@ -133,6 +149,9 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({
             </div>
             <div style={{ fontSize: '0.85rem', color: '#94a3b8', marginTop: '0.25rem' }}>
               Duration: <strong>{(session.durationMs / 1000).toFixed(1)}s</strong> | Format: <strong>{format.toUpperCase()}</strong> | File Size: <strong>{audioBlob ? (audioBlob.size / 1024).toFixed(1) : 0} KB</strong>
+            </div>
+            <div style={{ fontSize: '0.8rem', color: '#94a3b8', marginTop: '0.25rem', fontFamily: 'monospace' }}>
+              File: <span style={{ color: '#38bdf8' }}>{getFormattedFileBase()}.{format}</span>
             </div>
           </div>
 

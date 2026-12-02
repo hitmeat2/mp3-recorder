@@ -82,9 +82,9 @@
 - **7.1 Finalized Session Overview:** Displays duration, file format, total size, event info, and participant roster.
 - **7.2 Audio Playback Player:** Built-in `<audio>` player rendering the assembled audio blob URL.
 - **7.3 Marker-to-Audio Seeking:** Clicking any marker in the review list updates `audioPlayer.currentTime` to that exact marker timestamp and plays. *(Fixed: markers now capture live millisecond offsets and format strings correctly)*
-- **7.4 Download Audio File:** Creates a direct browser download of the assembled `.mp3` or `.webm` file.
-- **7.5 Export JSON Metadata:** Downloads complete structured JSON containing session info, participants, and marker timestamps.
-- **7.6 Palantir OSDK Sync Button:** Triggers upload to Foundry Media Set and creates `InterviewSession` Ontology object.
+- **7.4 Download Audio File:** Creates a direct browser download of the assembled `.mp3` or `.webm` file. *(Updated: sanitized title, session ID, and recording timestamp formatted as `<Title>_<SessionID>_<YYYYMMDD_HHMMSS>.<ext>`)*
+- **7.5 Export JSON Metadata:** Downloads complete structured JSON containing session info, participants, marker timestamps, and the matching `audioFileName`. *(Updated: formatted as `<Title>_<SessionID>_<YYYYMMDD_HHMMSS>_metadata.json`)*
+- **7.6 Palantir OSDK Sync Button:** Triggers upload to Foundry Media Set (passing formatted filename in `Content-Disposition`) and creates `InterviewSession` Ontology object.
 - **7.7 Palantir Sync Status Card:** Shows generated Media File RID, Ontology Object RID, and AIP Pipeline execution ID upon success.
 - **7.8 New Interview Button:** Resets wizard back to Step 1.
 
@@ -123,6 +123,6 @@
 ## Component 11: `osdkService.ts` (Palantir OSDK & AIP Service)
 - **11.1 Configuration State:** Stores Foundry host URL, client ID, auth token, and media set RID.
 - **11.2 Mock / Offline Mode:** Simulates network upload, latency, and Foundry RID generation for local testing.
-- **11.3 Media Set Upload API:** Multipart binary upload of the audio blob to `/api/v2/mediaSets/{mediaSetRid}/files`.
+- **11.3 Media Set Upload API:** Multipart binary upload of the audio blob to `/api/v2/mediaSets/{mediaSetRid}/files` with sanitized filename header.
 - **11.4 Ontology Action Dispatcher:** Dispatches `CreateInterviewSession` action with session parameters, participants, and markers.
 - **11.5 AIP Pipeline Trigger:** Triggers downstream asynchronous Speech-to-Text transform on the uploaded media reference.

@@ -35,8 +35,11 @@ class OSDKService {
   public async uploadInterviewToFoundry(
     metadata: InterviewMetadata,
     markers: InterviewMarker[],
-    audioBlob: Blob
+    audioBlob: Blob,
+    filename?: string
   ): Promise<UploadResult> {
+    const uploadFilename = filename || `${metadata.sessionId}.mp3`;
+
     if (this.config.isMockMode) {
       // Simulate network latency and mock Foundry IDs
       await new Promise((r) => setTimeout(r, 1500));
@@ -48,6 +51,7 @@ class OSDKService {
         metadata,
         markersCount: markers.length,
         audioSizeMb: (audioBlob.size / (1024 * 1024)).toFixed(2),
+        filename: uploadFilename,
         mockMediaRid,
         mockSessionRid,
         mockPipelineExecId,
@@ -71,7 +75,7 @@ class OSDKService {
           headers: {
             Authorization: `Bearer ${this.config.token}`,
             'Content-Type': audioBlob.type,
-            'Content-Disposition': `attachment; filename="${metadata.sessionId}.mp3"`,
+            'Content-Disposition': `attachment; filename="${uploadFilename}"`,
           },
           body: audioBlob,
         }
