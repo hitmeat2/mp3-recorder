@@ -135,6 +135,9 @@ export const MarkerBar: React.FC<MarkerBarProps> = ({
       {/* Optional Note input */}
       <div style={{ display: 'flex', gap: '0.5rem' }}>
         <input
+          id="quickMarkerNote"
+          name="quickMarkerNote"
+          aria-label="Optional note for next marker"
           type="text"
           placeholder="Optional note for next marker (or press any button above)..."
           disabled={disabled}
