@@ -11,22 +11,25 @@ export const MetadataForm: React.FC<MetadataFormProps> = ({
   initialMetadata,
   onSubmit,
 }) => {
-  const [eventName, setEventName] = useState(initialMetadata?.eventName || '');
-  const [topic, setTopic] = useState(initialMetadata?.topic || '');
-  const [location, setLocation] = useState(initialMetadata?.location || 'Foundry Conference Room A / Virtual');
+  // Read pre-fill parameters from URL query string (enables dynamic Workshop context binding)
+  const queryParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+
+  const [eventName, setEventName] = useState(initialMetadata?.eventName || queryParams?.get('eventName') || '');
+  const [topic, setTopic] = useState(initialMetadata?.topic || queryParams?.get('topic') || '');
+  const [location, setLocation] = useState(initialMetadata?.location || queryParams?.get('location') || 'Foundry Conference Room A / Virtual');
   const [scheduledStartTime, setScheduledStartTime] = useState(
-    initialMetadata?.scheduledStartTime || new Date().toISOString().slice(0, 16)
+    initialMetadata?.scheduledStartTime || queryParams?.get('startTime') || new Date().toISOString().slice(0, 16)
   );
-  const [description, setDescription] = useState(initialMetadata?.description || '');
+  const [description, setDescription] = useState(initialMetadata?.description || queryParams?.get('description') || '');
 
   // Interviewer(s)
-  const [interviewerName, setInterviewerName] = useState('Lead Interviewer');
-  const [interviewerTitle, setInterviewerTitle] = useState('Senior Investigator');
+  const [interviewerName, setInterviewerName] = useState(queryParams?.get('interviewerName') || 'Lead Interviewer');
+  const [interviewerTitle, setInterviewerTitle] = useState(queryParams?.get('interviewerTitle') || 'Senior Investigator');
 
   // Primary Interviewee
-  const [primaryName, setPrimaryName] = useState('');
-  const [primaryTitle, setPrimaryTitle] = useState('');
-  const [primaryOrg, setPrimaryOrg] = useState('');
+  const [primaryName, setPrimaryName] = useState(queryParams?.get('primaryName') || '');
+  const [primaryTitle, setPrimaryTitle] = useState(queryParams?.get('primaryTitle') || '');
+  const [primaryOrg, setPrimaryOrg] = useState(queryParams?.get('primaryOrg') || '');
 
   // Additional Interviewees
   const [extraInterviewees, setExtraInterviewees] = useState<Array<{ name: string; title: string; org: string }>>([]);
