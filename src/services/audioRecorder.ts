@@ -72,8 +72,9 @@ export class AudioRecordingService {
 
     return new Promise((resolve, reject) => {
       try {
-        // Load worker from public directory
-        this.worker = new Worker('/mp3Worker.js');
+        // Load worker from public directory relative to base deployment path
+        const basePath = import.meta.env.BASE_URL || './';
+        this.worker = new Worker(`${basePath}mp3Worker.js`);
 
         this.worker.onmessage = (e) => {
           const msg = e.data;
@@ -104,7 +105,7 @@ export class AudioRecordingService {
         // Use modern AudioWorkletNode running on dedicated audio rendering thread
         if (ctx.audioWorklet && window.AudioWorkletNode) {
           ctx.audioWorklet
-            .addModule('/pcmWorkletProcessor.js')
+            .addModule(`${basePath}pcmWorkletProcessor.js`)
             .then(() => {
               this.workletNode = new AudioWorkletNode(ctx, 'pcm-worklet-processor');
               this.workletNode.port.onmessage = (event) => {
