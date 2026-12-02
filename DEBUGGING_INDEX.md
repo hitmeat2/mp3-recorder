@@ -17,6 +17,7 @@
 ---
 
 ## Component 2: `MetadataForm.tsx` (Pre-Interview Metadata Capture)
+*(All inputs updated with explicit `id`, `name`, and matching `<label htmlFor="...">` attributes for browser autofill and accessibility compliance)*
 - **2.1 Event Name Input:** Required text field for event or project name.
 - **2.2 Topic / Subject Input:** Required text field for interview subject matter.
 - **2.3 Location / Venue Input:** Text input pre-filled with default location/virtual room.
