@@ -26,8 +26,8 @@ export const RecorderHUD: React.FC<RecorderHUDProps> = ({
   const [markers, setMarkers] = useState<InterviewMarker[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const timerIntervalRef = useRef<number | null>(null);
-  const volumeIntervalRef = useRef<number | null>(null);
+  const startTimeRef = useRef<number | null>(null);
+  const accumulatedMsRef = useRef<number>(0);
   const sessionRecordRef = useRef<ActiveSessionRecord | null>(null);
 
   // Time formatter
@@ -39,10 +39,20 @@ export const RecorderHUD: React.FC<RecorderHUDProps> = ({
     return `${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
+  const getCurrentElapsedMs = (): number => {
+    if (startTimeRef.current && status === 'recording') {
+      return accumulatedMsRef.current + (Date.now() - startTimeRef.current);
+    }
+    return accumulatedMsRef.current;
+  };
+
   // Start recording
   const handleStart = async () => {
     setErrorMsg(null);
     try {
+      accumulatedMsRef.current = 0;
+      setElapsedMs(0);
+
       // 1. Create active session record in IndexedDB
       const activeSession: ActiveSessionRecord = {
         sessionId: metadata.sessionId,
@@ -73,7 +83,7 @@ export const RecorderHUD: React.FC<RecorderHUDProps> = ({
 
           if (sessionRecordRef.current) {
             sessionRecordRef.current.chunkCount = chunkIndex + 1;
-            sessionRecordRef.current.durationMs = elapsedMs;
+            sessionRecordRef.current.durationMs = getCurrentElapsedMs();
             await storageService.saveSession(sessionRecordRef.current);
           }
         },
@@ -82,17 +92,8 @@ export const RecorderHUD: React.FC<RecorderHUDProps> = ({
         },
       });
 
+      startTimeRef.current = Date.now();
       setStatus('recording');
-
-      // Start elapsed timer
-      timerIntervalRef.current = window.setInterval(() => {
-        setElapsedMs((prev) => prev + 100);
-      }, 100);
-
-      // Start volume monitor
-      volumeIntervalRef.current = window.setInterval(() => {
-        setVolumeLevel(audioRecorder.getVolumeLevel());
-      }, 100);
     } catch (err: any) {
       setErrorMsg(err.message || 'Failed to access audio hardware');
     }
@@ -101,23 +102,19 @@ export const RecorderHUD: React.FC<RecorderHUDProps> = ({
   // Pause
   const handlePause = () => {
     audioRecorder.pause();
+    if (startTimeRef.current) {
+      accumulatedMsRef.current += Date.now() - startTimeRef.current;
+      startTimeRef.current = null;
+    }
+    setElapsedMs(accumulatedMsRef.current);
     setStatus('paused');
-    if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
-    if (volumeIntervalRef.current) clearInterval(volumeIntervalRef.current);
   };
 
   // Resume
   const handleResume = () => {
     audioRecorder.resume();
+    startTimeRef.current = Date.now();
     setStatus('recording');
-
-    timerIntervalRef.current = window.setInterval(() => {
-      setElapsedMs((prev) => prev + 100);
-    }, 100);
-
-    volumeIntervalRef.current = window.setInterval(() => {
-      setVolumeLevel(audioRecorder.getVolumeLevel());
-    }, 100);
   };
 
   // Stop / End interview
@@ -126,23 +123,29 @@ export const RecorderHUD: React.FC<RecorderHUDProps> = ({
       return;
     }
 
-    if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
-    if (volumeIntervalRef.current) clearInterval(volumeIntervalRef.current);
-
+    const finalMs = getCurrentElapsedMs();
     setStatus('stopped');
     await audioRecorder.stop();
-    await storageService.markSessionCompleted(metadata.sessionId, elapsedMs);
+    await storageService.markSessionCompleted(metadata.sessionId, finalMs);
 
-    onFinishInterview(metadata.sessionId, elapsedMs);
+    onFinishInterview(metadata.sessionId, finalMs);
   };
 
   // Add in-flight marker
   const handleAddMarker = async (marker: InterviewMarker) => {
-    const nextMarkers = [...markers, marker];
+    const currentMs = getCurrentElapsedMs();
+    const accurateMarker: InterviewMarker = {
+      ...marker,
+      timestampMs: currentMs,
+      timestampFormatted: formatTime(currentMs),
+    };
+
+    const nextMarkers = [...markers, accurateMarker];
     setMarkers(nextMarkers);
 
     if (sessionRecordRef.current) {
       sessionRecordRef.current.markers = nextMarkers;
+      sessionRecordRef.current.durationMs = currentMs;
       await storageService.saveSession(sessionRecordRef.current);
     }
   };
@@ -152,16 +155,33 @@ export const RecorderHUD: React.FC<RecorderHUDProps> = ({
     setMarkers(markers.filter((m) => m.id !== id));
   };
 
-  // Cleanup on unmount
+  // Live timer & volume meter interval during active recording
   useEffect(() => {
-    return () => {
-      if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
-      if (volumeIntervalRef.current) clearInterval(volumeIntervalRef.current);
-      if (status === 'recording' || status === 'paused') {
-        audioRecorder.stop();
+    if (status !== 'recording') return;
+
+    const timer = window.setInterval(() => {
+      if (startTimeRef.current) {
+        const live = accumulatedMsRef.current + (Date.now() - startTimeRef.current);
+        setElapsedMs(live);
       }
+    }, 100);
+
+    const volumeTimer = window.setInterval(() => {
+      setVolumeLevel(audioRecorder.getVolumeLevel());
+    }, 100);
+
+    return () => {
+      clearInterval(timer);
+      clearInterval(volumeTimer);
     };
   }, [status]);
+
+  // Teardown audio hardware strictly when unmounting
+  useEffect(() => {
+    return () => {
+      audioRecorder.stop();
+    };
+  }, []);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
