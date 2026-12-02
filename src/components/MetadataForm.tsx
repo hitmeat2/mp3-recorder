@@ -98,8 +98,12 @@ export const MetadataForm: React.FC<MetadataFormProps> = ({
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem' }}>
           <div>
-            <label style={{ display: 'block', fontSize: '0.85rem', color: '#94a3b8', marginBottom: '0.35rem' }}>Event Name *</label>
+            <label htmlFor="eventName" style={{ display: 'block', fontSize: '0.85rem', color: '#94a3b8', marginBottom: '0.35rem' }}>
+              Event Name *
+            </label>
             <input
+              id="eventName"
+              name="eventName"
               type="text"
               required
               placeholder="e.g. Annual Executive Review / Project Sprint"
@@ -110,8 +114,12 @@ export const MetadataForm: React.FC<MetadataFormProps> = ({
           </div>
 
           <div>
-            <label style={{ display: 'block', fontSize: '0.85rem', color: '#94a3b8', marginBottom: '0.35rem' }}>Topic / Subject *</label>
+            <label htmlFor="topic" style={{ display: 'block', fontSize: '0.85rem', color: '#94a3b8', marginBottom: '0.35rem' }}>
+              Topic / Subject *
+            </label>
             <input
+              id="topic"
+              name="topic"
               type="text"
               required
               placeholder="e.g. Q4 Data Migration & OSDK Deployment"
@@ -122,10 +130,12 @@ export const MetadataForm: React.FC<MetadataFormProps> = ({
           </div>
 
           <div>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.85rem', color: '#94a3b8', marginBottom: '0.35rem' }}>
+            <label htmlFor="location" style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.85rem', color: '#94a3b8', marginBottom: '0.35rem' }}>
               <MapPin size={14} /> Location / Venue
             </label>
             <input
+              id="location"
+              name="location"
               type="text"
               value={location}
               onChange={(e) => setLocation(e.target.value)}
@@ -134,10 +144,12 @@ export const MetadataForm: React.FC<MetadataFormProps> = ({
           </div>
 
           <div>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.85rem', color: '#94a3b8', marginBottom: '0.35rem' }}>
+            <label htmlFor="scheduledStartTime" style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.85rem', color: '#94a3b8', marginBottom: '0.35rem' }}>
               <Calendar size={14} /> Date & Time
             </label>
             <input
+              id="scheduledStartTime"
+              name="scheduledStartTime"
               type="datetime-local"
               value={scheduledStartTime}
               onChange={(e) => setScheduledStartTime(e.target.value)}
@@ -147,8 +159,12 @@ export const MetadataForm: React.FC<MetadataFormProps> = ({
         </div>
 
         <div style={{ marginTop: '1rem' }}>
-          <label style={{ display: 'block', fontSize: '0.85rem', color: '#94a3b8', marginBottom: '0.35rem' }}>Context / Description (Optional)</label>
+          <label htmlFor="description" style={{ display: 'block', fontSize: '0.85rem', color: '#94a3b8', marginBottom: '0.35rem' }}>
+            Context / Description (Optional)
+          </label>
           <textarea
+            id="description"
+            name="description"
             rows={2}
             placeholder="Brief overview or background notes for the interview"
             value={description}
@@ -170,20 +186,34 @@ export const MetadataForm: React.FC<MetadataFormProps> = ({
             <User size={16} color="#38bdf8" /> Lead Interviewer
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-            <input
-              type="text"
-              placeholder="Interviewer Name"
-              value={interviewerName}
-              onChange={(e) => setInterviewerName(e.target.value)}
-              style={{ padding: '0.6rem 0.8rem', background: '#0f172a', border: '1px solid #334155', borderRadius: '6px', color: '#f8fafc', fontSize: '0.9rem' }}
-            />
-            <input
-              type="text"
-              placeholder="Title / Role"
-              value={interviewerTitle}
-              onChange={(e) => setInterviewerTitle(e.target.value)}
-              style={{ padding: '0.6rem 0.8rem', background: '#0f172a', border: '1px solid #334155', borderRadius: '6px', color: '#f8fafc', fontSize: '0.9rem' }}
-            />
+            <div>
+              <label htmlFor="interviewerName" style={{ display: 'block', fontSize: '0.75rem', color: '#94a3b8', marginBottom: '0.25rem' }}>
+                Interviewer Name
+              </label>
+              <input
+                id="interviewerName"
+                name="interviewerName"
+                type="text"
+                placeholder="Interviewer Name"
+                value={interviewerName}
+                onChange={(e) => setInterviewerName(e.target.value)}
+                style={{ width: '100%', padding: '0.6rem 0.8rem', background: '#0f172a', border: '1px solid #334155', borderRadius: '6px', color: '#f8fafc', fontSize: '0.9rem' }}
+              />
+            </div>
+            <div>
+              <label htmlFor="interviewerTitle" style={{ display: 'block', fontSize: '0.75rem', color: '#94a3b8', marginBottom: '0.25rem' }}>
+                Title / Role
+              </label>
+              <input
+                id="interviewerTitle"
+                name="interviewerTitle"
+                type="text"
+                placeholder="Title / Role"
+                value={interviewerTitle}
+                onChange={(e) => setInterviewerTitle(e.target.value)}
+                style={{ width: '100%', padding: '0.6rem 0.8rem', background: '#0f172a', border: '1px solid #334155', borderRadius: '6px', color: '#f8fafc', fontSize: '0.9rem' }}
+              />
+            </div>
           </div>
         </div>
 
@@ -193,28 +223,49 @@ export const MetadataForm: React.FC<MetadataFormProps> = ({
             <User size={16} color="#10b981" /> Primary Interviewee *
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem' }}>
-            <input
-              type="text"
-              required
-              placeholder="Full Name *"
-              value={primaryName}
-              onChange={(e) => setPrimaryName(e.target.value)}
-              style={{ padding: '0.6rem 0.8rem', background: '#0f172a', border: '1px solid #334155', borderRadius: '6px', color: '#f8fafc', fontSize: '0.9rem' }}
-            />
-            <input
-              type="text"
-              placeholder="Title / Position"
-              value={primaryTitle}
-              onChange={(e) => setPrimaryTitle(e.target.value)}
-              style={{ padding: '0.6rem 0.8rem', background: '#0f172a', border: '1px solid #334155', borderRadius: '6px', color: '#f8fafc', fontSize: '0.9rem' }}
-            />
-            <input
-              type="text"
-              placeholder="Organization / Dept"
-              value={primaryOrg}
-              onChange={(e) => setPrimaryOrg(e.target.value)}
-              style={{ padding: '0.6rem 0.8rem', background: '#0f172a', border: '1px solid #334155', borderRadius: '6px', color: '#f8fafc', fontSize: '0.9rem' }}
-            />
+            <div>
+              <label htmlFor="primaryName" style={{ display: 'block', fontSize: '0.75rem', color: '#94a3b8', marginBottom: '0.25rem' }}>
+                Full Name *
+              </label>
+              <input
+                id="primaryName"
+                name="primaryName"
+                type="text"
+                required
+                placeholder="Full Name *"
+                value={primaryName}
+                onChange={(e) => setPrimaryName(e.target.value)}
+                style={{ width: '100%', padding: '0.6rem 0.8rem', background: '#0f172a', border: '1px solid #334155', borderRadius: '6px', color: '#f8fafc', fontSize: '0.9rem' }}
+              />
+            </div>
+            <div>
+              <label htmlFor="primaryTitle" style={{ display: 'block', fontSize: '0.75rem', color: '#94a3b8', marginBottom: '0.25rem' }}>
+                Title / Position
+              </label>
+              <input
+                id="primaryTitle"
+                name="primaryTitle"
+                type="text"
+                placeholder="Title / Position"
+                value={primaryTitle}
+                onChange={(e) => setPrimaryTitle(e.target.value)}
+                style={{ width: '100%', padding: '0.6rem 0.8rem', background: '#0f172a', border: '1px solid #334155', borderRadius: '6px', color: '#f8fafc', fontSize: '0.9rem' }}
+              />
+            </div>
+            <div>
+              <label htmlFor="primaryOrg" style={{ display: 'block', fontSize: '0.75rem', color: '#94a3b8', marginBottom: '0.25rem' }}>
+                Organization / Dept
+              </label>
+              <input
+                id="primaryOrg"
+                name="primaryOrg"
+                type="text"
+                placeholder="Organization / Dept"
+                value={primaryOrg}
+                onChange={(e) => setPrimaryOrg(e.target.value)}
+                style={{ width: '100%', padding: '0.6rem 0.8rem', background: '#0f172a', border: '1px solid #334155', borderRadius: '6px', color: '#f8fafc', fontSize: '0.9rem' }}
+              />
+            </div>
           </div>
         </div>
 
@@ -230,32 +281,54 @@ export const MetadataForm: React.FC<MetadataFormProps> = ({
                 onClick={() => removeInterviewee(idx)}
                 style={{ background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '0.2rem' }}
                 title="Remove interviewee"
+                aria-label={`Remove additional interviewee ${idx + 1}`}
               >
                 <Trash2 size={14} />
               </button>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.5rem' }}>
-              <input
-                type="text"
-                placeholder="Full Name"
-                value={ei.name}
-                onChange={(e) => updateExtraInterviewee(idx, 'name', e.target.value)}
-                style={{ padding: '0.55rem 0.75rem', background: '#1e293b', border: '1px solid #334155', borderRadius: '6px', color: '#f8fafc', fontSize: '0.85rem' }}
-              />
-              <input
-                type="text"
-                placeholder="Title / Position"
-                value={ei.title}
-                onChange={(e) => updateExtraInterviewee(idx, 'title', e.target.value)}
-                style={{ padding: '0.55rem 0.75rem', background: '#1e293b', border: '1px solid #334155', borderRadius: '6px', color: '#f8fafc', fontSize: '0.85rem' }}
-              />
-              <input
-                type="text"
-                placeholder="Organization"
-                value={ei.org}
-                onChange={(e) => updateExtraInterviewee(idx, 'org', e.target.value)}
-                style={{ padding: '0.55rem 0.75rem', background: '#1e293b', border: '1px solid #334155', borderRadius: '6px', color: '#f8fafc', fontSize: '0.85rem' }}
-              />
+              <div>
+                <label htmlFor={`extra_name_${idx}`} style={{ display: 'block', fontSize: '0.7rem', color: '#64748b', marginBottom: '0.2rem' }}>
+                  Name
+                </label>
+                <input
+                  id={`extra_name_${idx}`}
+                  name={`extra_name_${idx}`}
+                  type="text"
+                  placeholder="Full Name"
+                  value={ei.name}
+                  onChange={(e) => updateExtraInterviewee(idx, 'name', e.target.value)}
+                  style={{ width: '100%', padding: '0.55rem 0.75rem', background: '#1e293b', border: '1px solid #334155', borderRadius: '6px', color: '#f8fafc', fontSize: '0.85rem' }}
+                />
+              </div>
+              <div>
+                <label htmlFor={`extra_title_${idx}`} style={{ display: 'block', fontSize: '0.7rem', color: '#64748b', marginBottom: '0.2rem' }}>
+                  Title
+                </label>
+                <input
+                  id={`extra_title_${idx}`}
+                  name={`extra_title_${idx}`}
+                  type="text"
+                  placeholder="Title / Position"
+                  value={ei.title}
+                  onChange={(e) => updateExtraInterviewee(idx, 'title', e.target.value)}
+                  style={{ width: '100%', padding: '0.55rem 0.75rem', background: '#1e293b', border: '1px solid #334155', borderRadius: '6px', color: '#f8fafc', fontSize: '0.85rem' }}
+                />
+              </div>
+              <div>
+                <label htmlFor={`extra_org_${idx}`} style={{ display: 'block', fontSize: '0.7rem', color: '#64748b', marginBottom: '0.2rem' }}>
+                  Organization
+                </label>
+                <input
+                  id={`extra_org_${idx}`}
+                  name={`extra_org_${idx}`}
+                  type="text"
+                  placeholder="Organization"
+                  value={ei.org}
+                  onChange={(e) => updateExtraInterviewee(idx, 'org', e.target.value)}
+                  style={{ width: '100%', padding: '0.55rem 0.75rem', background: '#1e293b', border: '1px solid #334155', borderRadius: '6px', color: '#f8fafc', fontSize: '0.85rem' }}
+                />
+              </div>
             </div>
           </div>
         ))}
