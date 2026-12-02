@@ -100,7 +100,7 @@
 ## Component 9: `audioRecorder.ts` (Audio Capture & Encoding Service)
 - **9.1 Secure Context Gate & Device Access:** `navigator.mediaDevices.getUserMedia` with mono (1-channel), 44.1 kHz, echo cancellation, and noise suppression.
 - **9.2 AudioContext & Analyser Pipeline:** Sets up `AudioContext`, `MediaStreamAudioSourceNode`, and `AnalyserNode` for visualization and volume calculation.
-- **9.3 Web Worker MP3 Encoding (Choice A):** Spawns `/mp3Worker.js`, streams Int16 PCM via `ScriptProcessorNode`, and emits 2-second MP3 chunks.
+- **9.3 Web Worker MP3 Encoding (Choice A):** Spawns `/mp3Worker.js`, streams PCM via modern `AudioWorkletNode` (`/pcmWorkletProcessor.js` on dedicated audio rendering thread with `ScriptProcessorNode` fallback), and emits 2-second MP3 chunks. *(Upgraded: eliminated browser deprecation warning and main-thread UI jank)*
 - **9.4 Native MediaRecorder (Choice B Fallback):** Fallback recording via `audio/webm;codecs=opus` or `audio/mp4` with 2-second slicing.
 - **9.5 Pause / Resume State Handling:** Halts or resumes stream consumption without breaking the worker encoder instance.
 - **9.6 Stop & Resource Teardown:** Flushes encoder, stops media stream tracks, disconnects audio nodes, and terminates worker cleanly.
