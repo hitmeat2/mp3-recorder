@@ -9,6 +9,7 @@ export class AudioRecordingService {
   private mediaStream: MediaStream | null = null;
   private audioContext: AudioContext | null = null;
   private sourceNode: MediaStreamAudioSourceNode | null = null;
+  private workletNode: AudioWorkletNode | null = null;
   private processorNode: ScriptProcessorNode | null = null;
   private analyserNode: AnalyserNode | null = null;
   private worker: Worker | null = null;
@@ -100,33 +101,55 @@ export class AudioRecordingService {
           sliceIntervalMs: 2000,
         });
 
-        // ScriptProcessorNode buffers audio samples
-        this.processorNode = ctx.createScriptProcessor(4096, 1, 1);
-        this.processorNode.onaudioprocess = (e) => {
-          if (this.isPaused || !this.isRecording) return;
-          const inputFloat = e.inputBuffer.getChannelData(0);
-
-          // Convert Float32 to Int16 PCM
-          const pcm16 = new Int16Array(inputFloat.length);
-          for (let i = 0; i < inputFloat.length; i++) {
-            const s = Math.max(-1, Math.min(1, inputFloat[i]));
-            pcm16[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
-          }
-
-          // Transfer PCM buffer to background worker (zero-copy)
-          this.worker?.postMessage({ type: 'ENCODE', pcm: pcm16.buffer }, [pcm16.buffer]);
-        };
-
-        src.connect(this.processorNode);
-        // Connect to destination to prevent audio context from idling, mute with gain
-        const gainNode = ctx.createGain();
-        gainNode.gain.value = 0;
-        this.processorNode.connect(gainNode);
-        gainNode.connect(ctx.destination);
+        // Use modern AudioWorkletNode running on dedicated audio rendering thread
+        if (ctx.audioWorklet && window.AudioWorkletNode) {
+          ctx.audioWorklet
+            .addModule('/pcmWorkletProcessor.js')
+            .then(() => {
+              this.workletNode = new AudioWorkletNode(ctx, 'pcm-worklet-processor');
+              this.workletNode.port.onmessage = (event) => {
+                if (this.isPaused || !this.isRecording) return;
+                const inputFloat = event.data as Float32Array;
+                const pcm16 = new Int16Array(inputFloat.length);
+                for (let i = 0; i < inputFloat.length; i++) {
+                  const s = Math.max(-1, Math.min(1, inputFloat[i]));
+                  pcm16[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+                }
+                this.worker?.postMessage({ type: 'ENCODE', pcm: pcm16.buffer }, [pcm16.buffer]);
+              };
+              src.connect(this.workletNode);
+            })
+            .catch((err) => {
+              console.warn('[AudioRecorder] AudioWorklet load failed, using ScriptProcessor fallback:', err);
+              this.setupScriptProcessorFallback(ctx, src);
+            });
+        } else {
+          this.setupScriptProcessorFallback(ctx, src);
+        }
       } catch (err: any) {
         reject(err);
       }
     });
+  }
+
+  private setupScriptProcessorFallback(ctx: AudioContext, src: MediaStreamAudioSourceNode): void {
+    this.processorNode = ctx.createScriptProcessor(4096, 1, 1);
+    this.processorNode.onaudioprocess = (e) => {
+      if (this.isPaused || !this.isRecording) return;
+      const inputFloat = e.inputBuffer.getChannelData(0);
+      const pcm16 = new Int16Array(inputFloat.length);
+      for (let i = 0; i < inputFloat.length; i++) {
+        const s = Math.max(-1, Math.min(1, inputFloat[i]));
+        pcm16[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+      }
+      this.worker?.postMessage({ type: 'ENCODE', pcm: pcm16.buffer }, [pcm16.buffer]);
+    };
+
+    src.connect(this.processorNode);
+    const gainNode = ctx.createGain();
+    gainNode.gain.value = 0;
+    this.processorNode.connect(gainNode);
+    gainNode.connect(ctx.destination);
   }
 
   private startNativeMediaRecorder(): void {
@@ -172,12 +195,14 @@ export class AudioRecordingService {
       const finalizeCleanup = () => {
         this.mediaStream?.getTracks().forEach((t) => t.stop());
         this.sourceNode?.disconnect();
+        this.workletNode?.disconnect();
         this.processorNode?.disconnect();
         this.audioContext?.close();
         this.worker?.terminate();
 
         this.mediaStream = null;
         this.sourceNode = null;
+        this.workletNode = null;
         this.processorNode = null;
         this.audioContext = null;
         this.worker = null;
