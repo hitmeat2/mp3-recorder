@@ -17,9 +17,67 @@ export interface UploadResult {
 }
 
 class OSDKService {
-  private config: OSDKConfig = {
-    isMockMode: true,
-  };
+  private config: OSDKConfig;
+
+  constructor() {
+    // 1. URL Query Parameters (Highest priority - enables dynamic Workshop widget configuration)
+    const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const urlMediaSetRid = params?.get('mediaSetRid');
+    const urlMock = params?.get('mock') || params?.get('mockMode');
+    const urlClientId = params?.get('clientId');
+    const urlFoundryUrl = params?.get('foundryUrl');
+
+    // 2. Build-time environment variables (e.g. from committed .env or .env.production)
+    const envMediaSetRid = import.meta.env.VITE_FOUNDRY_MEDIA_SET_RID;
+    const envClientId = import.meta.env.VITE_FOUNDRY_CLIENT_ID;
+    const envFoundryUrl = import.meta.env.VITE_FOUNDRY_URL;
+    const envMock = import.meta.env.VITE_OSDK_MOCK_MODE;
+
+    // 3. Ambient origin (if running inside Foundry stack)
+    const ambientUrl = typeof window !== 'undefined' ? window.location.origin : '';
+
+    let isMock = true;
+    if (urlMock !== null && urlMock !== undefined) {
+      isMock = urlMock === 'true' || urlMock === '1';
+    } else if (envMock !== undefined) {
+      isMock = envMock !== 'false' && envMock !== '0';
+    }
+
+    this.config = {
+      mediaSetRid: urlMediaSetRid || envMediaSetRid || '',
+      clientId: urlClientId || envClientId || '',
+      foundryUrl: urlFoundryUrl || envFoundryUrl || ambientUrl,
+      isMockMode: isMock,
+    };
+
+    // 4. Try loading runtime public/foundryConfig.json asynchronously if present
+    if (typeof window !== 'undefined') {
+      const base = import.meta.env.BASE_URL || './';
+      fetch(`${base}foundryConfig.json`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((json) => {
+          if (json) {
+            this.config = {
+              ...this.config,
+              mediaSetRid: urlMediaSetRid || envMediaSetRid || json.mediaSetRid || this.config.mediaSetRid,
+              clientId: urlClientId || envClientId || json.clientId || this.config.clientId,
+              foundryUrl: urlFoundryUrl || envFoundryUrl || json.foundryUrl || this.config.foundryUrl,
+              isMockMode: urlMock !== null && urlMock !== undefined
+                ? this.config.isMockMode
+                : (json.isMockMode !== undefined ? json.isMockMode : this.config.isMockMode),
+            };
+            console.log('[OSDK Service] Initialized with runtime config:', {
+              mediaSetRid: this.config.mediaSetRid,
+              isMockMode: this.config.isMockMode,
+              foundryUrl: this.config.foundryUrl,
+            });
+          }
+        })
+        .catch(() => {
+          // Optional runtime config file not found; keep existing config
+        });
+    }
+  }
 
   public setConfig(config: Partial<OSDKConfig>) {
     this.config = { ...this.config, ...config };
@@ -68,15 +126,20 @@ class OSDKService {
     // Live Palantir OSDK Implementation:
     try {
       // 1. Upload audio blob to Palantir Media Set
+      const headers: Record<string, string> = {
+        'Content-Type': audioBlob.type,
+        'Content-Disposition': `attachment; filename="${uploadFilename}"`,
+      };
+      if (this.config.token) {
+        headers['Authorization'] = `Bearer ${this.config.token}`;
+      }
+
       const mediaResponse = await fetch(
-        `${this.config.foundryUrl}/api/v2/mediaSets/${this.config.mediaSetRid}/files`,
+        `${this.config.foundryUrl || ''}/api/v2/mediaSets/${this.config.mediaSetRid}/files`,
         {
           method: 'POST',
-          headers: {
-            Authorization: `Bearer ${this.config.token}`,
-            'Content-Type': audioBlob.type,
-            'Content-Disposition': `attachment; filename="${uploadFilename}"`,
-          },
+          headers,
+          credentials: 'include',
           body: audioBlob,
         }
       );
