@@ -151,13 +151,40 @@ Extract `foundry-source-code.zip` to a temporary local folder on your computer s
 2. Enter the commit message: `feat: initial manual import of MP3 Transcriber source code`.
 3. Click **Commit Changes**.
 
-### Step 5: Configure Build Parameters & Build
-1. Click the **Settings** gear icon in the left sidebar.
-2. Under **Environment Variables / Parameters**, add:
-   - `VITE_FOUNDRY_MEDIA_SET_RID`: Your target Media Set RID (`ri.media-sets.main.media-set.xxxx`)
-   - `VITE_FOUNDRY_CLIENT_ID`: Your registered client ID
-   - `VITE_OSDK_MOCK_MODE`: `false`
-3. Click **Build & Publish** to trigger the Foundry container build.
+### Step 5: Configure Parameters (No Repository Settings Needed)
+
+If your Foundry Code Repository does not expose an environment variable or build parameter settings panel, use any of these 3 built-in alternatives:
+
+#### Alternative 5A: Via Workshop URL Query Parameters (Zero Code / Zero Rebuild — Recommended)
+Do not configure any variables in the repository. Instead, configure them dynamically in your Workshop Iframe widget URL:
+```text
+https://<custom-app-url>/?mediaSetRid={{variable.mediaSetRid}}&mock=false
+```
+The application checks URL query parameters on launch and configures itself dynamically. This allows pointing different Workshop modules or environments to different Media Sets without touching code.
+
+#### Alternative 5B: Edit `public/foundryConfig.json` (Direct JSON Configuration)
+In the repository, open `public/foundryConfig.json` and enter your parameters directly:
+```json
+{
+  "mediaSetRid": "ri.media-sets.main.media-set.3k9f8a2b-1142-4f8a-9e12-88219ab3f019",
+  "clientId": "your-client-id",
+  "foundryUrl": "",
+  "isMockMode": false
+}
+```
+*(Leave `foundryUrl` empty or `""` if running inside Foundry; the app automatically defaults to `window.location.origin`).*
+
+#### Alternative 5C: Add a `.env.production` File to the Repository Root
+Create a file named `.env.production` at the root of the repository alongside `package.json`:
+```env
+VITE_FOUNDRY_MEDIA_SET_RID=ri.media-sets.main.media-set.3k9f8a2b-1142-4f8a-9e12-88219ab3f019
+VITE_FOUNDRY_CLIENT_ID=your-client-id
+VITE_OSDK_MOCK_MODE=false
+```
+Vite automatically bakes `.env.production` variables into the JavaScript bundle when Foundry runs `npm run build`.
+
+### Step 6: Build & Publish in Foundry
+Click **Build & Publish** in Code Repositories to compile and produce the release artifact.
 
 ---
 
