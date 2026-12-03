@@ -72,9 +72,14 @@ export class AudioRecordingService {
 
     return new Promise((resolve, reject) => {
       try {
-        // Load worker from public directory relative to base deployment path
+        // Load worker: support inlined Blob worker (for single-file Slate mode) or external script
         const basePath = import.meta.env.BASE_URL || './';
-        this.worker = new Worker(`${basePath}mp3Worker.js`);
+        if (typeof window !== 'undefined' && (window as any).__MP3_WORKER_CODE__) {
+          const blob = new Blob([(window as any).__MP3_WORKER_CODE__], { type: 'application/javascript' });
+          this.worker = new Worker(URL.createObjectURL(blob));
+        } else {
+          this.worker = new Worker(`${basePath}mp3Worker.js`);
+        }
 
         this.worker.onmessage = (e) => {
           const msg = e.data;
@@ -104,8 +109,11 @@ export class AudioRecordingService {
 
         // Use modern AudioWorkletNode running on dedicated audio rendering thread
         if (ctx.audioWorklet && window.AudioWorkletNode) {
-          ctx.audioWorklet
-            .addModule(`${basePath}pcmWorkletProcessor.js`)
+          const loadWorkletModule = (typeof window !== 'undefined' && (window as any).__PCM_WORKLET_CODE__)
+            ? ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([(window as any).__PCM_WORKLET_CODE__], { type: 'application/javascript' })))
+            : ctx.audioWorklet.addModule(`${basePath}pcmWorkletProcessor.js`);
+
+          loadWorkletModule
             .then(() => {
               this.workletNode = new AudioWorkletNode(ctx, 'pcm-worklet-processor');
               this.workletNode.port.onmessage = (event) => {
