@@ -18,9 +18,16 @@ The owner accepted a **single edition**. `main` builds the C2IA Observer Tools e
 
 The lead participant still carries `role: 'interviewer'` while its counterpart carries `role: 'respondent'`. The role value is written into exported JSON and feeds the planned Foundry ontology mapping, so changing it could break a downstream consumer. The visible label is correct; only the stored enum is inconsistent.
 
-### Build reproducibility caveat
+### Build reproducibility caveat — RESOLVED the same day
 
-A clean clone from GitHub plus `npm ci` reproduces the published artifact's **content exactly** — zero differences — but not byte-for-byte. The bundler embeds `public/lame.all.js` as an escaped string, and Git's `core.autocrlf` checks that file out as CRLF on a fresh clone, so the embedded escapes become `\r\n` (15,616 of them, +31,232 bytes). Both files behave identically. Before any CI check compares a committed artifact to a fresh build, add a `.gitattributes` pinning `public/*.js` to `eol=lf`.
+A clean clone plus `npm ci` reproduced the published artifact's **content** exactly, but not its bytes: `core.autocrlf=true` was set locally with no `.gitattributes`, so a fresh clone received `public/lame.all.js` as CRLF and the bundler embedded `\r\n` escapes (15,616 of them, +31,232 bytes, zero content differences).
+
+Fixed by committing a `.gitattributes` pinning `* text=auto eol=lf` plus explicit rules for `*.html` and `public/*.js`. Two findings came out of applying it:
+
+1. Renormalising revealed **34 lines of CRLF already stored inside each committed artifact**.
+2. A 1-byte difference survived the first attempt. The cause was the *local* working tree, not the clone: `index.html` had been rewritten by an editor on Windows and carried 18 CRLF, one of which survived minification into the bundle. Re-checking out every tracked file through the new attributes (`git rm --cached -r . && git reset --hard`) and rebuilding fixed it.
+
+**Proven:** a build in this working tree and a build in a fresh clone of `origin/main` now produce byte-identical artifacts (`188e0cdc…` desktop, `6b429a23…` mobile), and a full CI simulation — clean clone, `npm ci`, `npm run build:standalone`, `git status --porcelain` — comes back empty for all three repositories.
 
 ---
 
