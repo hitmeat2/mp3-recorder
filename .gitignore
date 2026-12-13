@@ -4,6 +4,6 @@ dist/
 *.local
 recordings/
 *.zip
-mp3-transcriber-standalone.html
 .worktrees/
 
+Standalone/

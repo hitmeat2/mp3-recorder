@@ -11,13 +11,16 @@ In-browser MP3 Interview Transcriber and Recorder built for **Palantir Foundry /
 
 ## Common Commands
 ```bash
-npm run dev      # Start local Vite development server on http://localhost:3000
-npm run build    # TypeScript check (tsc) and production build (vite build)
-npm run preview  # Preview production build locally
+npm run dev              # Start local Vite development server on http://localhost:3000
+npm run build            # TypeScript check (tsc) and production build (vite build)
+npm run build:standalone # build, then inline everything into mp3-transcriber-standalone.html
+npm run preview          # Preview production build locally
 ```
 
 ## Directory Structure
-- `public/`: Static assets (`mp3Worker.js`, `lame.all.js`) served untouched by bundler for Web Worker execution.
+- `public/`: Static assets (`mp3Worker.js`, `lame.all.js`, `pcmWorkletProcessor.js`) served untouched by bundler for Web Worker execution.
+- `scripts/build-standalone.mjs`: Post-build bundler. Inlines the CSS, the module JS, the LAME worker (`window.__MP3_WORKER_CODE__`) and the AudioWorklet (`window.__PCM_WORKLET_CODE__`) into one HTML file. Accepts `--variant=desktop|mobile|all`; `build:standalone` requests `desktop` only, because the mobile variant's `src/utils/appVariant.ts` is not present on `main`.
+- `mp3-transcriber-standalone.html`: **Committed build output** (738.6 KB). Rebuild with `npm run build:standalone` before committing any `src/` change, or the tracked artifact goes stale.
 - `src/types/`: TypeScript data models (`InterviewMetadata`, `Participant`, `InterviewMarker`, `ActiveSessionRecord`).
 - `src/services/`:
   - `audioRecorder.ts`: MediaStream audio capture, AudioContext analyser for live waveform, Web Worker MP3 encoder, native rollback.

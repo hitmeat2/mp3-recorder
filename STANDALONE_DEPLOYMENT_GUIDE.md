@@ -8,7 +8,22 @@
 
 ---
 
-## 1. Overview & Architectural Innovation
+## 1. How to Build This File
+
+```bash
+npm install
+npm run build:standalone
+```
+
+This runs `tsc && vite build`, then `node scripts/build-standalone.mjs --variant=desktop`, which writes `mp3-transcriber-standalone.html` to the project root. The build is **reproducible** — two consecutive runs produce a byte-identical file.
+
+The artifact is **committed to the repository**, so rebuild it in the same change as any `src/` edit or the tracked copy goes stale.
+
+> **One external request remains.** `index.html` loads the Inter typeface from `fonts.googleapis.com`. Every script, style, worker and worklet is inlined, but that font stylesheet is fetched over the network. On an air-gapped workstation or a proxy-restricted Foundry stack the request simply fails and the UI falls back to the next font in the stack (`-apple-system`, `Segoe UI`, `Roboto`) — the application still works, but it is **not** yet a literally zero-request file.
+
+---
+
+## 2. Overview & Architectural Innovation
 
 The **Standalone Edition** (`mp3-transcriber-standalone.html`) solves the deployment challenge in restricted Palantir environments where you do **not** have:
 - Access to **Palantir Developer Console** (to register custom web applications).
@@ -32,7 +47,7 @@ The **Standalone Edition** (`mp3-transcriber-standalone.html`) solves the deploy
 │  │ ↳ Registered dynamically on dedicated audio rendering thread         │  │
 │  └───────────────────────────────────────────────────────────────────────┘  │
 │                                                                             │
-│  ZERO external script requests • ZERO server dependencies • 100% client run │
+│  ZERO external SCRIPT requests • ZERO server deps • fonts: see note in §1 │
 └─────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -49,7 +64,7 @@ Despite living inside a single file, **no features were stripped**:
 
 ---
 
-## 2. Deployment Method 1: The Slate Wrapper Pattern (Recommended for Workshop)
+## 3. Deployment Method 1: The Slate Wrapper Pattern (Recommended for Workshop)
 
 In Palantir Foundry, **any user with standard edit access can publish a Slate application**, and **Foundry Workshop can embed Slate applications directly**. This creates a fully functional deployment pipeline that completely bypasses the Developer Console.
 
@@ -125,7 +140,7 @@ In Palantir Foundry, **any user with standard edit access can publish a Slate ap
 
 ---
 
-## 3. Deployment Method 2: Direct Inlined Execution in Slate (`srcdoc`)
+## 4. Deployment Method 2: Direct Inlined Execution in Slate (`srcdoc`)
 
 If you want to run the application purely inside Slate without uploading any files to Compass:
 
@@ -147,7 +162,7 @@ If you want to run the application purely inside Slate without uploading any fil
 
 ---
 
-## 4. Deployment Method 3: Standalone Offline / Intranet Use
+## 5. Deployment Method 3: Standalone Offline / Intranet Use
 
 Because `mp3-transcriber-standalone.html` has zero external network requirements:
 - **Local Double-Click:** You can double-click `mp3-transcriber-standalone.html` directly from Windows File Explorer to open it in Chrome, Edge, or Firefox.
@@ -156,7 +171,7 @@ Because `mp3-transcriber-standalone.html` has zero external network requirements
 
 ---
 
-## 5. Dynamic Configuration via URL Parameters
+## 6. Dynamic Configuration via URL Parameters
 
 The standalone application includes a dynamic configuration parser. You do not need to edit any code or configure environment variables—simply append parameters to the URL:
 
@@ -179,7 +194,7 @@ https://<foundry-stack>/workspace/slate/app/mp3-recorder/?mediaSetRid=ri.media-s
 
 ---
 
-## 6. End-to-End Operational Verification Checklist
+## 7. End-to-End Operational Verification Checklist
 
 Perform this verification sequence after embedding the standalone file in Slate or Workshop:
 
@@ -196,7 +211,7 @@ Perform this verification sequence after embedding the standalone file in Slate 
 
 ---
 
-## 7. Troubleshooting Standalone Deployments
+## 8. Troubleshooting Standalone Deployments
 
 | Symptom | Root Cause | Solution |
 |---|---|---|
