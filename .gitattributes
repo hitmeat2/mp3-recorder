@@ -1,0 +1,38 @@
+# Line-ending policy: LF everywhere, in the repository AND in the working tree.
+#
+# Why this file exists
+# --------------------
+# scripts/build-standalone.mjs inlines public/lame.all.js, public/mp3Worker.js and
+# public/pcmWorkletProcessor.js into the standalone HTML as JSON-escaped strings.
+# With core.autocrlf=true and no attributes, Git hands a fresh clone those files
+# with CRLF, so the escaped string becomes "\r\n" instead of "\n". The build then
+# differs from the committed artifact by ~31 KB (15,616 extra escapes in
+# lame.all.js alone) while being functionally IDENTICAL.
+#
+# That makes the only genuinely useful CI check for this repo — "the committed
+# standalone HTML matches a fresh build" — fail on every clone for a non-issue.
+# Pinning eol=lf makes the build byte-reproducible across machines and clones.
+#
+# Verify with: clone fresh, `npm ci`, `npm run build:standalone`,
+# then `git status --porcelain` must be empty.
+
+# Default: normalise to LF in the repository and check out LF.
+* text=auto eol=lf
+
+# Assets inlined verbatim into the bundle — these are the ones that actually broke.
+public/*.js text eol=lf
+
+# Committed build artifacts must round-trip byte-for-byte.
+*.html text eol=lf
+
+# Binary: never touch these.
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.ico  binary
+*.webp binary
+*.mp3  binary
+*.wav  binary
+*.zip  binary
+*.pdf  binary
