@@ -1,6 +1,7 @@
 # MP3 Transcriber & Recorder
 
 > **Enterprise In-Browser MP3 Audio Recording, Timeline Bookmarking & Crash-Resilient Transcription Pipeline**  
+> **Edition:** C2IA Observer Tools — the running app is titled `C2IA MP3 Recorder`, uses **Lead Observer / Primary Respondent** terminology, and ships as desktop and mobile single-file builds.  
 > Optimized for **Palantir Foundry / OSDK**, AIP Speech-to-Text pipelines, and air-gapped browser environments.
 
 [![Vite](https://img.shields.io/badge/Vite-5.4-646CFF?style=flat&logo=vite&logoColor=white)](https://vitejs.dev/)
@@ -49,7 +50,7 @@ Running entirely on the client side, it captures pristine microphone audio, samp
 ### 🏢 6. Palantir Foundry / OSDK Integration & Standalone Deployment
 - **Foundry Ingestion**: Direct multipart binary upload into Foundry Media Sets and Ontology Action triggers for AIP Speech-to-Text pipelines.
 - **Config Flexibility**: Supports static config, environment variables, or zero-config URL query parameters (`?mediaSetRid=...&mock=false`).
-- **Standalone Edition**: Compiles down to a single, zero-dependency `mp3-transcriber-standalone.html` file (~738 KB) that embeds all CSS, workers, and libraries for embedding inside Palantir Slate or Workshop HTML iframes.
+- **Standalone Edition**: Compiles down to a single, zero-dependency `mp3-transcriber-standalone.html` file (776.9 KB desktop, 777.0 KB mobile) that embeds all CSS, workers, and libraries for embedding inside Palantir Slate or Workshop HTML iframes.
 
 ---
 
@@ -79,6 +80,20 @@ Foundry-specific guides, kept alongside the set above:
 
 ---
 
+### 📋 7. Planned Subtopics & Learning Demands CSV Import
+
+The cogwheel panel on the metadata step accepts a `*`-delimited list of planned discussion points, or imports a **Learning Demands CSV** (`Short Description`, `Event / Exercise`, `Event-Specific Demand`, `Observation Criteria`, `Assessed Unit`, `Warfighting Function`) using the same RFC 4180 contract as the Learning Demand Targets app. During recording, a **Key Topic** marker surfaces that row's supporting detail in a hover card.
+
+### 🤖 8. AI Transcriber Prompt Export
+
+`buildTranscriberPrompt()` generates a structured prompt asking a model for a verbatim diarized transcript plus an analytical summary, with explicit marker-priority rules. Exported alongside the audio and the JSON metadata.
+
+### 📱 9. Desktop & Mobile Single-File Variants
+
+`npm run build:standalone` emits both `mp3-transcriber-standalone.html` (776.9 KB) and `mp3-transcriber-standalone-mobile.html` (777.0 KB). The bundler stamps `window.__APP_VARIANT__`; `?variant=mobile` forces the mobile layout from either file.
+
+---
+
 ## 🏗️ Architecture & Tech Stack
 
 ```
@@ -87,7 +102,7 @@ Foundry-specific guides, kept alongside the set above:
 │                                                                        │
 │  ┌───────────────────────┐              ┌───────────────────────────┐  │
 │  │   Metadata Wizard     │ ──────────> │   Live Recording HUD      │  │
-│  │ (Interviewer/Roster)  │              │ (AnalyserNode & Waveform) │  │
+│  │ (Observer/Roster)     │              │ (AnalyserNode & Waveform) │  │
 │  └───────────────────────┘              └─────────────┬─────────────┘  │
 │                                                       │                │
 │                                   ┌───────────────────┴─────────────┐  │

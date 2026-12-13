@@ -1,8 +1,8 @@
 # Executive Summary — Capability & Enterprise Value
 
 > **Document:** Enterprise Capability Brief & Strategic Overview  
-> **Capability:** MP3 Transcriber & Interview Recording Console  
-> **Platform Target:** Palantir Foundry / OSDK & AIP  
+> **Capability:** C2IA MP3 Recorder / MP3 Transcriber & Interview Recording Console  
+> **Platform Target:** Standalone HTML (`mp3-transcriber-standalone.html` Desktop & `mp3-transcriber-standalone-mobile.html` Mobile) & Palantir Foundry / OSDK & AIP  
 > **Audience:** Enterprise Leadership, Product Owners, Security Officers, Lead Architects  
 > **Date:** December 2026  
 
@@ -68,15 +68,17 @@ Before recording hardware can be activated, the operator must complete a structu
 - Captures physical or virtual **Venue** and precise scheduled timestamps.
 - Establishes a relational roster: Lead Interviewer, Primary Interviewee, and an arbitrary number of dynamically appended panel participants (with roles, organizational units, and titles).
 - Every spoken word is permanently bound to real Foundry Ontology entity types from the moment of capture.
+- Optional **Setup Cogwheel** allows setting a custom timestamp-leading output filename, pasting `*`-delineated subtopics, or importing a **Learning Demands CSV** (`Short Description`, `Event / Exercise`, `Event-Specific Demand`, `Observation Criteria`, `Assessed Unit`, `Warfighting Function`) that auto-populates event/unit metadata and attaches structured criteria to each subtopic.
 
-### Pillar 2: In-Flight Cognitive Bookmarking (Timeline Markers)
-Interviews are fast-paced; critical soundbites and action items are easily buried in hours of audio. The HUD provides one-tap categorization buttons:
+### Pillar 2: In-Flight Cognitive Bookmarking (Timeline Markers & Key Topics)
+Interviews are fast-paced; critical soundbites and action items are easily buried in hours of audio. The HUD provides one-tap categorization buttons plus collapsible pre-loaded subtopics:
+- 🏷️ **Key Topic:** Pre-configured `*`-delineated or CSV-imported subtopics displayed as repeatable one-click pills with floating hover cards showing `Event-Specific Demand`, `Observation Criteria`, `Assessed Unit`, and `Warfighting Function`.
 - 💡 **Key Quote:** Direct statements and critical admissions.
 - ❓ **Follow-up:** Ambiguities requiring later investigation.
 - ⚡ **Action Item:** Commitments, task assignments, and deadlines.
 - 🔄 **Topic Shift:** Clear demarcation points between agenda topics.
 - 🔖 **Bookmark / Note:** Custom ad-hoc notes.
-*Each marker is anchored down to the exact millisecond offset ($hh:mm:ss$) of the audio file, enabling immediate click-to-seek verification in review.*
+*Each marker is anchored down to the exact millisecond offset ($hh:mm:ss$) of the audio file, sorted chronologically, re-categorizable via badge click, editable inline both during recording and in review, and clickable for immediate click-to-seek verification.*
 
 ### Pillar 3: Zero-Loss Crash Resilience & Client MP3 Compression
 - **Choice A (Primary Engine):** Direct client-side mono MP3 compression via a dedicated background Web Worker (`lamejs`). Compresses audio in real-time off the UI thread with zero dropped frames or interface lag.
@@ -84,10 +86,9 @@ Interviews are fast-paced; critical soundbites and action items are easily burie
 - **Instant Crash Recovery:** If the browser tab is accidentally closed, refreshed, or the operating system reboots, reopening the application immediately prompts to **Recover & Review** the exact audio and markers recorded up to the final second.
 - **Choice B (Rollback Option):** Integrated toggle to fallback to native browser `MediaRecorder` (`audio/webm` or `audio/mp4`) should enterprise security policies restrict Web Workers.
 
-### Pillar 4: Native Palantir OSDK & AIP Pipeline Integration
-- Uploads the finalized, validated MP3 directly into Palantir Foundry **Media Sets** over secure HTTPS.
-- Dispatches OSDK Action transactions that mint `InterviewSession`, `InterviewParticipant`, and `InterviewMarker` objects in the Ontology.
-- Triggers asynchronous **Palantir AIP Native Speech-to-Text transforms**, generating searchable transcripts, word-level timestamps, and speaker diarization within the organization's existing Foundry security boundary.
+### Pillar 4: Standalone Portability (Desktop & Mobile) & Palantir OSDK Readiness
+- **Dual Standalone HTML Editions (`mp3-transcriber-standalone.html` & `mp3-transcriber-standalone-mobile.html`):** Built via `npm run build:standalone`, these ~777 KB self-contained HTML artifacts inline the React UI, styles, LAME MP3 Web Worker, and AudioWorklet processor so operators can run on desktop workstations, phones/tablets (with single-column touch ergonomics, `16px` non-zooming inputs, tap-to-inspect `Info` cards, Screen Wake Lock, `AudioContext.resume()`, and hardware `sampleRate` detection), or inside Palantir Slate wrappers with zero external script requests. In standalone mode, direct cloud sync is disabled (`Sync (Disabled)`), and operators export timestamp-leading `<YYYYMMDD_HHMMSS>_<Title|CustomName>.mp3`, ordered `_metadata.json` (including `session.subtopicDetails` from CSV imports), and a built-in **`Copy AI Prompt` / `Download AI Prompt`** (`_prompt.txt`) for **GENAI** or other approved AI transcription platforms.
+- **Connected Palantir OSDK & AIP Pipeline Support:** `osdkService.ts` retains 4-tier configuration resolution (URL query params, `VITE_*` env vars, `foundryConfig.json`, and ambient origin) to upload MP3s into Palantir Foundry **Media Sets** and dispatch `CreateInterviewSession` Ontology Actions when connected sync is enabled.
 
 ---
 

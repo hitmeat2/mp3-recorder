@@ -1,20 +1,20 @@
 # New User Guide — Getting Started with MP3 Transcriber
 
 > **Document:** Quick Start Onboarding & User Manual  
-> **Audience:** New Interviewers, Investigators, Project Managers, Analysts  
-> **App URL:** [http://localhost:3000](http://localhost:3000)  
+> **Audience:** New Observers, Interviewers, Investigators, Project Managers, Analysts  
+> **App URL:** [http://localhost:3000](http://localhost:3000) (or `mp3-transcriber-standalone.html` / `mp3-transcriber-standalone-mobile.html`)  
 > **Date:** December 2026  
 
 ---
 
 ## Welcome to MP3 Transcriber!
 
-The **MP3 Transcriber** is an easy-to-use, professional recording app built for capturing interviews, meetings, and debriefs.
+The **C2IA MP3 Recorder** (**MP3 Transcriber**) is an easy-to-use, professional recording app built for capturing interviews, meetings, and debriefs.
 
 It is designed to make sure your recordings are:
 - 🔒 **Safe from loss:** Audio is continuously saved every 2 seconds, so if your browser closes or your laptop restarts, your recording can be completely restored.
 - 🏷️ **Searchable:** You can bookmark important quotes, follow-ups, and action items in real time while people are speaking.
-- 🏛️ **Connected to Palantir:** Interviews, participants, and bookmarks sync directly into Palantir Foundry for automatic transcription.
+- 🤖 **Ready for AI Transcription:** Exports formatted MP3 audio and JSON metadata ready for **GENAI**, Palantir AIP, or other enterprise AI transcription platforms.
 
 ---
 
@@ -43,10 +43,20 @@ When you open the app, you will see the **Pre-Interview Details** screen:
 2. **Topic / Subject:** What is this specific interview about? *(e.g., "Database Migration Roadmap")*.
 3. **Location / Venue:** Where are you? *(e.g., "Conference Room B" or "Virtual Teams Call")*.
 4. **Who is in the room?**
-   - **Lead Interviewer:** Enter your name and title.
-   - **Primary Interviewee:** Enter the main person being interviewed and their organization.
-   - **Need to add more people?** Click the blue **`+ Add Additional Interviewee`** button. You can add as many people as needed!
-5. When ready, click the blue **`Proceed to Recording HUD ➔`** button at the bottom right.
+   - **Lead Observer:** Enter your name and title (defaults to `Observer` / `Senior Observer`).
+   - **Primary Respondent:** Enter the main person being interviewed and their organization.
+   - **Need to add more people?** Click the **`+ Add Additional Respondent`** button. You can add as many people as needed!
+5. **Optional Setup (⚙️ Cogwheel Icon):** Click the small cogwheel icon in the top-right corner of **Session & Event Details** to:
+   - Set a **Custom Output File Name** (the recording timestamp `<YYYYMMDD_HHMMSS>_` always leads).
+   - Paste **`*`-delineated Subtopics** (e.g., `* Budget * Security * Risks`), **or** click **`Import CSV`** to load a Learning Demands CSV (`Short Description`, `Event / Exercise`, `Event-Specific Demand`, `Observation Criteria`, `Assessed Unit`, `Warfighting Function`)—auto-filling Event Name and Unit while enabling hover cards on every subtopic pill and `Key Topic` marker.
+
+   Example CSV format (wrap values containing commas in double quotes `"..."`; extra columns are ignored):
+   ```csv
+   Short Description,Event / Exercise,Event-Specific Demand,Observation Criteria,Assessed Unit,Warfighting Function
+   "Satellite Relay Setup, Primary Link",Exercise Iron Compass,"Did the team establish primary SATCOM link within 15 minutes, including backup power?","Link verified green on network status log, generator load confirmed",3rd Signal Detachment,Command and Control
+   Fuel Resupply Point Selection,Exercise Iron Compass,Was the forward refueling point positioned outside threat artillery range?,Grid coordinates plotted on tactical overlay with route clearance,704th Support Battalion,Sustainment
+   ```
+6. When ready, click the blue **`Proceed to Recording HUD ➔`** button at the bottom right.
 
 ---
 
@@ -69,9 +79,9 @@ While someone is speaking, you can bookmark important moments with one click wit
 | ❓ **`Follow-up`** | Sky Blue | Something was unclear, or you want to ask about it later in the conversation. |
 | ⚡ **`Action Item`** | Purple | Someone promises a deliverable, deadline, or next step. |
 | 🔄 **`Topic Shift`** | Emerald | You are moving on to the next major agenda topic. |
-| 🔖 **`Bookmark`** | Slate | A general note or moment to remember. |
+| 🔖 **`Note / Bookmark`** | Slate | A general note or moment to remember. |
 
-> **Pro Tip:** Want to add a quick note? Type in the box next to the buttons *(e.g., "Mentioned server logs from March")* and press **Enter** or click any tag button!
+> **Pro Tip:** Want to add a quick note? Type in the box next to the buttons *(e.g., "Mentioned server logs from March 14th")* and press **Enter** or click any tag button! If you pasted subtopics or imported a CSV in Setup, click any **Subtopic** pill above the note box to tag it as a **`Key Topic`** (you can click a subtopic again anytime the topic is revisited; on desktop hover over a CSV-backed pill or `Key Topic` marker—or tap its **`i`** icon in the Mobile edition—to read its demand and criteria). You can also click any marker's category badge to change its type, or click the **Pencil** icon on any marker to edit its note during or after recording.
 
 #### Need a Break? (Pause & Resume)
 - Click **`Pause`** (Amber button) if someone interrupts or you take a quick break. The timer will freeze.
@@ -90,12 +100,10 @@ Your recording is now complete and automatically combined into a single audio fi
 1. **Listen Back:** Press the play button on the audio player at the top.
 2. **Jump Directly to Moments:** Look at the **Timeline Markers** list on the right. Notice how each marker has a timestamp *(e.g., `00:04:12`)*.  
    👉 **Click any marker in the list**, and the audio player will immediately jump to that exact second and play!
-3. **Save Local Backups:**
-   - Click **`Download MP3`** to save the audio file directly to your computer's `Downloads` folder.
-   - Click **`Export JSON Metadata`** to save a text file with all participants, notes, and timestamps.
-4. **Sync to Palantir Foundry:**
-   - Click the blue **`Sync to Palantir Foundry`** button.
-   - The app uploads the MP3 to Palantir Media Sets and creates the interview objects in the Ontology so Palantir AIP can generate the transcript!
+3. **Save Local Backups & Export for Transcription:**
+   - Click **`Download MP3`** to save `<YYYYMMDD_HHMMSS>_<Title|CustomName>.mp3` to your computer's `Downloads` folder.
+   - Click **`Export JSON Metadata`** to save the ordered JSON manifest (`_metadata.json`) with timestamps, participants, and chronological markers.
+   - Click **`Copy AI Prompt`** or **`Download AI Prompt`** (`_prompt.txt`) to grab the ready-made transcriber LLM prompt, then paste it alongside your MP3 and JSON files into **GENAI** or another approved AI platform. *(Note: The **Recorder & Media Set Sync** button displays `Sync (Disabled)` in standalone mode).*
 
 ---
 

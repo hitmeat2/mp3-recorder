@@ -3,6 +3,7 @@
 > **Document:** Architecture & Data Model  
 > **Audience:** Developers and AI agents maintaining this application  
 > **Stack:** React 18 • TypeScript • Vite • lucide-react • LAME (`lame.all.js`) in a Web Worker  
+> **Edition:** C2IA Observer Tools — observer / respondent terminology, desktop + mobile variants  
 > **Storage:** IndexedDB only — `mp3_transcriber_db`. No `localStorage`, no server  
 > **Date:** December 2026  
 
@@ -13,7 +14,7 @@ Related: [[Standalone — Overview]] · [[Standalone — Agents Guide]] · [[Sta
 ## 1. Data Schema Definitions (`src/types/index.ts`)
 
 ```ts
-export type ParticipantRole = 'interviewer' | 'interviewee' | 'observer';
+export type ParticipantRole = 'interviewer' | 'interviewee' | 'observer' | 'respondent';
 
 export interface Participant {
   id: string; name: string; role: ParticipantRole;
@@ -28,10 +29,20 @@ export interface InterviewMetadata {
   actualStartTime?: string; endTime?: string;
   participants: Participant[];
   customFields?: Record<string, string>;
+  outputFileName?: string;          // overrides the <Title> part of export filenames
+  subtopics?: string[];             // planned discussion points
+  subtopicDetails?: SubtopicDetail[]; // the full CSV row behind each subtopic
 }
 
 export type MarkerCategory =
-  | 'key_quote' | 'follow_up' | 'action_item' | 'topic_change' | 'custom';
+  | 'key_quote' | 'follow_up' | 'action_item' | 'topic_change' | 'key_topic' | 'custom';
+
+/** A planned discussion point, from a pasted list or an imported Learning Demands CSV. */
+export interface SubtopicDetail {
+  subtopic: string;
+  event?: string; demand?: string; criteria?: string;
+  unit?: string; warfightingFunction?: string;
+}
 
 export interface InterviewMarker {
   id: string; sessionId: string;
@@ -150,13 +161,19 @@ App (src/App.tsx) — step state: 'metadata' | 'recording' | 'review'
 ├── RecoveryBanner (src/components/RecoveryBanner.tsx)   — only when an interrupted session exists
 │   └── "Recover" / "Discard" (discard confirms first)
 ├── step 'metadata'  → MetadataForm (src/components/MetadataForm.tsx)
-│                       └── session details + participant list
+│                       ├── session details + participant list
+│                       │     (Lead Observer / Primary Respondent)
+│                       ├── UserGuideModal   — the "New User Guide" icon button
+│                       └── cogwheel setup panel: Custom Output File Name,
+│                           Subtopics (paste `*`-delimited, or Import CSV)
 ├── step 'recording' → RecorderHUD (src/components/RecorderHUD.tsx)
 │                       ├── WaveformVisualizer  (AnalyserNode, fftSize 256)
-│                       ├── MarkerBar           (drop a categorised marker)
+│                       ├── MarkerBar           (drop a categorised marker, incl. Key Topic)
+│                       ├── SubtopicHoverCard   (supporting detail for a Key Topic)
 │                       └── ActiveMarkersList   (markers so far, with timestamps)
 └── step 'review'    → ReviewPanel (src/components/ReviewPanel.tsx)
-                        └── playback, export audio / JSON / AI prompt, sync
+                        └── playback, export audio / JSON / AI transcriber
+                            prompt, "Recorder & Media Set Sync"
 ```
 
 ### Palette (from the inline styles in `App.tsx`)
@@ -182,7 +199,7 @@ Styling is **plain CSS plus inline style objects**. There is no Tailwind and no 
 `npm run build:standalone` runs `tsc && vite build`, then the bundler with `--variant=desktop`.
 
 ```text
-┌─────────── mp3-transcriber-standalone.html (738.6 KB) ───────────┐
+┌─────────── mp3-transcriber-standalone.html (776.9 KB) ───────────┐
 │  <style>  …inlined CSS…                                          │
 │  <script> window.__MP3_WORKER_CODE__   = "…mp3Worker + LAME…"    │
 │           window.__PCM_WORKLET_CODE__  = "…pcm worklet…"         │
@@ -193,7 +210,15 @@ Styling is **plain CSS plus inline style objects**. There is no Tailwind and no 
 
 The worker and the worklet cannot be inlined as `<script>` tags — they must run on their own threads — so the bundler embeds their source as **string globals** and `audioRecorder.ts` constructs them from `URL.createObjectURL(new Blob([...]))`. That pairing between the bundler and the service is the single most fragile seam in the project: changing the global's name in one place silently breaks recording in the standalone build only, while the dev server keeps working.
 
-The script accepts `--variant=desktop|mobile|all`. **`build:standalone` requests `desktop` only**, because the mobile variant depends on `src/utils/appVariant.ts`, which exists only in the local `refs/hermes/archive/standalone-enhancement` ref and not on `main`.
+The script accepts `--variant=desktop|mobile|all`, and `build:standalone` builds **both**:
+
+| Script | Output |
+|---|---|
+| `npm run build:standalone` | both variants |
+| `npm run build:standalone:desktop` | `mp3-transcriber-standalone.html` (776.9 KB) |
+| `npm run build:standalone:mobile` | `mp3-transcriber-standalone-mobile.html` (777.0 KB) |
+
+The bundler writes `window.__APP_VARIANT__` into each file. `src/utils/appVariant.ts` reads it, falling back to a `?variant=mobile` query parameter and then to `desktop`, so one artifact can still be forced into mobile layout by URL.
 
 The built artifact **is committed** to the repository. Rebuild it in the same change as any `src/` edit.
 
@@ -236,11 +261,35 @@ Speech-to-text is intended to run as Palantir AIP native audio processing over F
 
 ---
 
-## 7. What is not built
+## 7. Subtopics, CSV Import and the AI Prompt Export
+
+Three utility modules support the observer workflow. None of them touch the network.
+
+### `src/utils/csvParser.ts` — Learning Demands import
+
+A hand-written RFC 4180 reader (`parseCsvRows`) plus `parseLearningDemandsCsv`, sharing its contract with the Learning Demand Targets application: `Short Description` is required; `Event / Exercise`, `Event-Specific Demand`, `Observation Criteria`, `Assessed Unit` and `Warfighting Function` are optional. Quoted commas and embedded newlines are preserved and unknown columns are dropped.
+
+Each row becomes a `SubtopicDetail`, so a planned discussion point carries its full supporting context into the recording session. Subtopics can equally be pasted as a `*`-delimited list in the cogwheel panel.
+
+### `src/components/SubtopicHoverCard.tsx` — supporting detail on demand
+
+`findSubtopicDetail()` resolves a marker's subtopic back to its CSV row and `hasSubtopicSupportingInfo()` decides whether there is anything worth showing; the card then surfaces the demand, criteria, unit and warfighting function during recording, so the observer does not have to remember them.
+
+### `src/utils/transcriberPrompt.ts` — AI hand-off
+
+`buildTranscriberPrompt(audioFileName, metadataFileName)` emits a structured prompt instructing a model to produce **Part 1: a verbatim diarized transcript** and **Part 2: a post-transcription analytical summary**, with explicit marker-priority rules. The export is the audio file, the JSON metadata and this prompt — the three things a transcription model needs.
+
+### `src/utils/appVariant.ts` — variant detection
+
+`getAppVariant()` reads `window.__APP_VARIANT__` (written by the bundler), then a `?variant=mobile` query parameter, then defaults to `desktop`. `isMobileVariant()` drives the responsive layout and the subtitle text.
+
+---
+
+## 8. What is not built
 
 Recorded so these are not mistaken for regressions:
 
 - **No transcription.** `TranscriptSegment` is declared, but nothing produces one; the AIP speech-to-text step is planned.
 - **No multi-session recovery** — see the sharp edge in section 3.
 - **No automated tests.** `npm run build` (which runs `tsc`) is the only mechanised gate.
-- **No mobile variant on `main`** — see section 5.
+- **No speaker diarization locally** — the AI prompt (section 7) asks a model to do it; nothing in the app separates speakers.

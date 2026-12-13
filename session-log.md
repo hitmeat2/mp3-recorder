@@ -4,6 +4,26 @@ Newest entries first. Reconstructed from the commit history on `main`; entries b
 
 ---
 
+## 2026-12-13 (later) — Restored the C2IA Observer edition onto `main`
+
+The owner noticed that `Standalone/mp3-transcriber-standalone.html` contained features and wording absent from the freshly rebuilt artifact. Investigation showed `main` and the local archive ref were **two different editions of the application**, not a branch and its draft.
+
+- **Diagnosis.** Comparing the two built files showed paired terminology swaps, not missing code: `C2IA MP3 Recorder` vs `MP3 Interview Transcriber`, `Lead Observer` / `Primary Respondent` vs `Lead Interviewer` / `Primary Interviewee`, `Recorder & Media Set Sync` vs `Palantir OSDK & Media Set Sync`. A pickaxe search (`git log --all -S`) proved the C2IA wording had **never been committed to `main`** — it lived only in `refs/hermes/archive/standalone-enhancement`. The `Standalone/` HTML turned out to be an *intermediate* build of that lineage, predating several of its own features.
+- **Rescue first.** The archive ref was local-only and unpushed, so one re-clone would have destroyed the edition. It was promoted to a real branch, had its authorship normalised to `R Blue <2223291+hitmeat2@users.noreply.github.com>` (tree SHA `55a027e64374` identical before and after), and was pushed as `archive/standalone-enhancement`.
+- **Restored onto a working branch** (`feat/restore-c2ia-edition`), selectively rather than by taking the snapshot wholesale:
+  - All of `src/` — the branding, 7 modified components, and five files that existed nowhere else: `csvParser.ts`, `transcriberPrompt.ts`, `appVariant.ts`, `UserGuideModal.tsx`, `SubtopicHoverCard.tsx`.
+  - `package.json` — `build:standalone` now emits both variants, plus `:desktop` and `:mobile`.
+  - `index.html` — the snapshot's title, but **not** its webfont; main's removal was kept.
+  - **Not taken:** its deletion of `README.md`, `ARCHITECTURE.md` and `session-log.md`, and its `.gitignore` rule re-ignoring the built artifact.
+- **Verified:** `tsc` clean; desktop 776.9 KB and mobile 777.0 KB. From `file://`: the C2IA branding, Lead Observer / Primary Respondent, the New User Guide modal, the cogwheel panel with Custom Output File Name and Learning Demands CSV import, and the mobile variant reporting `__APP_VARIANT__ = 'mobile'` — all with **0** external requests.
+- **Docs reconciled** against the restored code: the archive's own doc set (written for this edition) was adopted for `AGENTS.md`, `DEBUGGING_INDEX.md`, `HOW_TO_GUIDE.md`, `HOW_TO_RUN_LOCALLY.md`, both `Informationals/`, and the deployment guides; `ARCHITECTURE.md` and `README.md` were updated by hand. Adopting the archive's `STANDALONE_DEPLOYMENT_GUIDE.md` dropped the build section and reintroduced a **duplicate section 7** — both fixed, numbering now 1–9.
+
+### Lesson recorded
+
+Characterising that ref as "unmerged WIP" was wrong and led to a decision to discard it. It was the edition actually in use. **A local-only ref holding uncommitted work should be pushed before any judgement is made about its value.**
+
+---
+
 ## 2026-12-13 — Pre-handover cleanup: real standalone build, offline fix, corrected authorship
 
 Work done while preparing all three framework apps to be handed to a dedicated Git/GitHub agent.

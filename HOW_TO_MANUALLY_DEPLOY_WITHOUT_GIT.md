@@ -239,7 +239,7 @@ Perform this quick test in Workshop after completing the deployment:
 - [ ] **5. In-Flight Bookmarking:** Click **Key Quote**, **Action Item**, or **Follow-up**. Verify that bookmarks appear with exact millisecond timestamps.
 - [ ] **6. Playback & Seek:** Click **End Interview & Review**. Verify that the recorded audio plays back, and clicking any marker in the timeline seeks to that timestamp.
 - [ ] **7. File Naming Standard:** Click **Download MP3**. Confirm the downloaded file is formatted as:  
-  `<Title>_<SessionID>_<YYYYMMDD_HHMMSS>.mp3`
+  `<YYYYMMDD_HHMMSS>_<Title>.mp3`
 - [ ] **8. Palantir Foundry Synchronization:** Click **Sync to Palantir Foundry**. Confirm that the MP3 uploads to the Foundry Media Set and generates an `InterviewSession` Ontology object with an AIP Speech-to-Text execution ID.
 
 ---

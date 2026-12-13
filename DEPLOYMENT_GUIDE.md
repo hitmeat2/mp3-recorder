@@ -262,7 +262,7 @@ Perform this verification sequence after embedding the widget into Workshop:
 - [ ] **4. Timeline Marker Anchoring:** Tap **Key Quote**, **Action Item**, and **Follow-up** during the recording. Verify that markers appear in the chronological feed with accurate timestamps.
 - [ ] **5. Review & Seekable Playback:** Click **End Interview & Review**. Verify that the recorded audio loads into the seekable player, and clicking any marker seeks directly to that exact moment.
 - [ ] **6. Formatted File Downloads:** Click **Download MP3** and **Download JSON**. Verify that filenames follow the formatted standard:  
-  `<Title>_<SessionID>_<YYYYMMDD_HHMMSS>.mp3`
+  `<YYYYMMDD_HHMMSS>_<Title>.mp3`
 - [ ] **7. Palantir Foundry Synchronization:** Click **Sync to Palantir Foundry**:
   - Verify the binary MP3 uploads to the Foundry Media Set.
   - Verify the returned `mediaFileRid` and `ontologySessionId` display on the success card.
