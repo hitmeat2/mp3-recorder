@@ -204,9 +204,9 @@ The standalone application includes a dynamic configuration parser. You do not n
 | `?eventName=` | Pre-populates the Event / Project Name input | `Board_Audit_Q4` |
 | `?topic=` | Pre-populates the Topic / Subject input | `Financial Compliance Review` |
 | `?location=` | Pre-populates the Room / Venue input | `Conference Room 3B / Virtual` |
-| `?interviewerName=` | Pre-populates the Lead Interviewer Name | `Jane Doe` |
-| `?primaryName=` | Pre-populates the Primary Interviewee Name | `John Smith` |
-| `?primaryOrg=` | Pre-populates Interviewee Department / Org | `Operations` |
+| `?interviewerName=` | Pre-populates the Lead Observer Name | `Jane Doe` |
+| `?primaryName=` | Pre-populates the Primary Respondent Name | `John Smith` |
+| `?primaryOrg=` | Pre-populates Respondent Department / Org | `Operations` |
 
 ### Full Example Dynamic URL:
 ```text

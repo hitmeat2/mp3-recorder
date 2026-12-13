@@ -203,9 +203,9 @@ Long interviews carry the risk of accidental tab closures, power outages, or bro
 - **Event Name:** `2026 Q4 Technology Steering Committee`
 - **Topic:** `Cloud Migration & Disaster Recovery Validation`
 - **Location:** `Building 4, Executive Briefing Room C`
-- **Lead Interviewer:** `Sarah Lin (VP of Systems Architecture)`
-- **Primary Interviewee:** `David Miller (Director of Cloud Infrastructure, Acme Corp)`
-- **Additional Interviewee:** `Elena Vance (Lead Security Engineer, CloudOps)`
+- **Lead Observer:** `Sarah Lin (VP of Systems Architecture)`
+- **Primary Respondent:** `David Miller (Director of Cloud Infrastructure, Acme Corp)`
+- **Additional Respondent:** `Elena Vance (Lead Security Engineer, CloudOps)`
 
 ---
 
@@ -216,12 +216,12 @@ Long interviews carry the risk of accidental tab closures, power outages, or bro
 2. Enter the **Event Name**: `2026 Q4 Technology Steering Committee`.
 3. Enter the **Topic**: `Cloud Migration & Disaster Recovery Validation`.
 4. Leave or edit the location: `Building 4, Executive Briefing Room C`.
-5. Under **Lead Interviewer**, set Name: `Sarah Lin` and Title: `VP of Systems Architecture`.
-6. Under **Primary Interviewee**, set:
+5. Under **Lead Observer**, set Name: `Sarah Lin` and Title: `VP of Systems Architecture`.
+6. Under **Primary Respondent**, set:
    - Full Name: `David Miller`
    - Title: `Director of Cloud Infrastructure`
    - Organization: `Acme Corp`
-7. Click **`+ Add Additional Interviewee`** and enter:
+7. Click **`Add Additional Respondent`** and enter:
    - Full Name: `Elena Vance`
    - Title: `Lead Security Engineer`
    - Organization: `CloudOps`

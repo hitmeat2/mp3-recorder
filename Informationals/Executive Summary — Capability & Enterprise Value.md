@@ -66,7 +66,7 @@ It provides a secure, single-pane-of-glass recording interface that enforces pre
 Before recording hardware can be activated, the operator must complete a structured metadata ingestion wizard:
 - Links the recording to an overarching **Event Name** and **Subject Topic**.
 - Captures physical or virtual **Venue** and precise scheduled timestamps.
-- Establishes a relational roster: Lead Interviewer, Primary Interviewee, and an arbitrary number of dynamically appended panel participants (with roles, organizational units, and titles).
+- Establishes a relational roster: Lead Observer, Primary Respondent, and an arbitrary number of dynamically appended panel participants (with roles, organizational units, and titles).
 - Every spoken word is permanently bound to real Foundry Ontology entity types from the moment of capture.
 - Optional **Setup Cogwheel** allows setting a custom timestamp-leading output filename, pasting `*`-delineated subtopics, or importing a **Learning Demands CSV** (`Short Description`, `Event / Exercise`, `Event-Specific Demand`, `Observation Criteria`, `Assessed Unit`, `Warfighting Function`) that auto-populates event/unit metadata and attaches structured criteria to each subtopic.
 

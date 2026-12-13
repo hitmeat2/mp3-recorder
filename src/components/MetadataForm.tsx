@@ -31,7 +31,7 @@ export const MetadataForm: React.FC<MetadataFormProps> = ({
   const [interviewerName, setInterviewerName] = useState(queryParams?.get('interviewerName') || 'Observer');
   const [interviewerTitle, setInterviewerTitle] = useState(queryParams?.get('interviewerTitle') || 'Senior Observer');
 
-  // Primary Interviewee
+  // Primary Respondent
   const [primaryName, setPrimaryName] = useState(queryParams?.get('primaryName') || '');
   const [primaryTitle, setPrimaryTitle] = useState(queryParams?.get('primaryTitle') || '');
   const [primaryOrg, setPrimaryOrg] = useState(queryParams?.get('primaryOrg') || '');
@@ -131,7 +131,7 @@ export const MetadataForm: React.FC<MetadataFormProps> = ({
     const participants: Participant[] = [
       {
         id: `p_lead_${Date.now()}`,
-        name: interviewerName.trim() || 'Interviewer',
+        name: interviewerName.trim() || 'Observer',
         role: 'interviewer',
         title: interviewerTitle.trim(),
       },

@@ -235,10 +235,10 @@ The application automatically reads URL query parameters to pre-fill metadata fi
 | `?eventName=` | Event / Project Name | `{{currentCase.eventName}}` or `{{selectedEvent.title}}` |
 | `?topic=` | Subject Matter / Topic | `{{currentCase.topic}}` or `{{activeSession.topic}}` |
 | `?location=` | Location / Room | `{{currentLocation.name}}` |
-| `?interviewerName=` | Lead Interviewer Name | `{{currentUser.displayName}}` |
-| `?interviewerTitle=` | Lead Interviewer Title | `{{currentUser.jobTitle}}` |
-| `?primaryName=` | Primary Interviewee Name | `{{selectedParticipant.name}}` |
-| `?primaryOrg=` | Interviewee Organization | `{{selectedParticipant.organization}}` |
+| `?interviewerName=` | Lead Observer Name | `{{currentUser.displayName}}` |
+| `?interviewerTitle=` | Lead Observer Title | `{{currentUser.jobTitle}}` |
+| `?primaryName=` | Primary Respondent Name | `{{selectedParticipant.name}}` |
+| `?primaryOrg=` | Respondent Organization | `{{selectedParticipant.organization}}` |
 
 **Example Dynamic URL configured in Workshop:**
 ```

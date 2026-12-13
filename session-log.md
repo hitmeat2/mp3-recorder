@@ -4,6 +4,26 @@ Newest entries first. Reconstructed from the commit history on `main`; entries b
 
 ---
 
+## 2026-12-13 (final) — One edition: the Palantir / Interviewer variant is retired
+
+The owner accepted a **single edition**. `main` builds the C2IA Observer Tools edition only; the Palantir / Interviewer variant is no longer produced by any build.
+
+- **Why this needed a decision.** The vault note `Project Editions.md` documented the two variants as a deliberate parallel design (Interviewer/Interviewee vs Observer/Respondent, OSDK sync vs sync disabled, different default venue). Merging the C2IA restore collapsed them, so the choice was made explicit rather than left as a side effect.
+- **Recoverability.** The Palantir edition remains at commit `a6fb6da` and in the ancestry of `archive/standalone-enhancement`. Nothing was deleted.
+- **Source consistency swept.** `MetadataForm.tsx` still mixed vocabularies: a stale `// Primary Interviewee` comment, and a blank-name fallback of `'Interviewer'` sitting next to a field whose default is `Observer`. Both corrected. No user-visible "Interviewee" remains; the ~19 surviving occurrences are JavaScript identifiers (`extraInterviewees`, `updateExtraInterviewee`), left alone deliberately — renaming them is churn with no user-facing benefit.
+- **Docs swept** for wording that no longer matches the screen: the How To Guide walkthrough, the Executive Summary roster line, the Workshop verification checklist, and the URL-parameter tables in three deployment guides. **Parameter names were left untouched** — `?interviewerName=`, `?primaryName=` and `?primaryOrg=` are the real names read by `MetadataForm.tsx`; only their human-readable descriptions were stale.
+- **Verified:** rebuilt both variants at 776.9 KB with 0 external requests, and confirmed from `file://` that the form shows Lead Observer / Observer Name / Primary Respondent / Add Additional Respondent with the `Observer` default intact.
+
+### Left deliberately, needs an owner decision if it ever matters
+
+The lead participant still carries `role: 'interviewer'` while its counterpart carries `role: 'respondent'`. The role value is written into exported JSON and feeds the planned Foundry ontology mapping, so changing it could break a downstream consumer. The visible label is correct; only the stored enum is inconsistent.
+
+### Build reproducibility caveat
+
+A clean clone from GitHub plus `npm ci` reproduces the published artifact's **content exactly** — zero differences — but not byte-for-byte. The bundler embeds `public/lame.all.js` as an escaped string, and Git's `core.autocrlf` checks that file out as CRLF on a fresh clone, so the embedded escapes become `\r\n` (15,616 of them, +31,232 bytes). Both files behave identically. Before any CI check compares a committed artifact to a fresh build, add a `.gitattributes` pinning `public/*.js` to `eol=lf`.
+
+---
+
 ## 2026-12-13 (later) — Restored the C2IA Observer edition onto `main`
 
 The owner noticed that `Standalone/mp3-transcriber-standalone.html` contained features and wording absent from the freshly rebuilt artifact. Investigation showed `main` and the local archive ref were **two different editions of the application**, not a branch and its draft.

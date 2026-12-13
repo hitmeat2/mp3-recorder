@@ -213,7 +213,7 @@ The application's `MetadataForm` reads these parameters on launch and automatica
 - **Event Name**
 - **Topic / Subject**
 - **Location / Venue**
-- **Lead Interviewer Name**
+- **Lead Observer Name**
 
 ### Step 3: CRITICAL — Enable Microphone Permissions
 > **⚠️ MANDATORY SECURITY REQUIREMENT:**  
@@ -232,7 +232,7 @@ The application's `MetadataForm` reads these parameters on launch and automatica
 
 Perform this quick test in Workshop after completing the deployment:
 
-- [ ] **1. Form Auto-Population:** Open the Workshop tab/drawer. Confirm that the Event Name, Topic, and Interviewer fields pre-populate with the active Workshop variable values.
+- [ ] **1. Form Auto-Population:** Open the Workshop tab/drawer. Confirm that the Event Name, Topic, and Observer fields pre-populate with the active Workshop variable values.
 - [ ] **2. Microphone Access:** Click **Proceed to Recording HUD** $\rightarrow$ **Start Recording**. Verify that the browser displays the hardware microphone permission dialog and grants access.
 - [ ] **3. Live Waveform & Timers:** Speak into the microphone. Verify that the oscilloscope visualizer moves and the digital stopwatch increments without freezing.
 - [ ] **4. 2-Second Slice Counter:** Confirm that the **Slices Saved** counter increments every 2 seconds (verifying IndexedDB persistence).
