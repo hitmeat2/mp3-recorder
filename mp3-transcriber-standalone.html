@@ -4,9 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>MP3 Interview Transcriber — Palantir OSDK</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!--
+      No webfont is loaded. The app previously fetched Inter from
+      fonts.googleapis.com, which made the "standalone" single-file build depend
+      on the network and fail in air-gapped or proxy-restricted Foundry stacks.
+      The CSS font stack falls through to the host UI font instead.
+    -->
     <style>
 :root{font-family:Inter,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif;line-height:1.5;font-weight:400;color-scheme:dark;background-color:#0f172a;color:#f8fafc}*{box-sizing:border-box;margin:0;padding:0}body{min-height:100vh;background-color:#0f172a;color:#f8fafc}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #38bdf8;outline-offset:1px}@keyframes pulse{0%,to{opacity:1}50%{opacity:.3}}
     </style>

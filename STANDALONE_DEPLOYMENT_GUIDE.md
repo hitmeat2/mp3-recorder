@@ -19,7 +19,7 @@ This runs `tsc && vite build`, then `node scripts/build-standalone.mjs --variant
 
 The artifact is **committed to the repository**, so rebuild it in the same change as any `src/` edit or the tracked copy goes stale.
 
-> **One external request remains.** `index.html` loads the Inter typeface from `fonts.googleapis.com`. Every script, style, worker and worklet is inlined, but that font stylesheet is fetched over the network. On an air-gapped workstation or a proxy-restricted Foundry stack the request simply fails and the UI falls back to the next font in the stack (`-apple-system`, `Segoe UI`, `Roboto`) — the application still works, but it is **not** yet a literally zero-request file.
+> **Zero network requests.** `index.html` previously loaded the Inter typeface from `fonts.googleapis.com`, which made this "standalone" file depend on the network and fail silently in air-gapped or proxy-restricted Foundry stacks. That webfont has been removed; the CSS stack falls through to the host UI font (`-apple-system`, `Segoe UI`, `Roboto`). Verified from `file://`: `performance.getEntriesByType('resource')` reports **0** external requests.
 
 ---
 
@@ -47,7 +47,7 @@ The **Standalone Edition** (`mp3-transcriber-standalone.html`) solves the deploy
 │  │ ↳ Registered dynamically on dedicated audio rendering thread         │  │
 │  └───────────────────────────────────────────────────────────────────────┘  │
 │                                                                             │
-│  ZERO external SCRIPT requests • ZERO server deps • fonts: see note in §1 │
+│  ZERO external requests of ANY kind • ZERO server deps • 100% client run │
 └─────────────────────────────────────────────────────────────────────────────┘
 ```
 
