@@ -32,3 +32,18 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
     opacity: 0.3;
   }
 }
+
+body.mobile-variant {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  -webkit-tap-highlight-color: transparent;
+}
+
+body.mobile-variant button {
+  touch-action: manipulation;
+}
+
+body.mobile-variant input,
+body.mobile-variant textarea,
+body.mobile-variant select {
+  font-size: 16px !important;
+}

@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Play, Pause, Square, Mic, AlertCircle, Settings } from 'lucide-react';
-import { InterviewMetadata, InterviewMarker, RecordingStatus, EncoderChoice, ActiveSessionRecord, StoredAudioChunk } from '../types';
+import { InterviewMetadata, InterviewMarker, MarkerCategory, RecordingStatus, EncoderChoice, ActiveSessionRecord, StoredAudioChunk } from '../types';
 import { audioRecorder } from '../services/audioRecorder';
 import { storageService } from '../services/storageService';
 import { WaveformVisualizer } from './WaveformVisualizer';
 import { MarkerBar } from './MarkerBar';
 import { ActiveMarkersList } from './ActiveMarkersList';
+import { isMobileVariant } from '../utils/appVariant';
 
 interface RecorderHUDProps {
   metadata: InterviewMetadata;
@@ -18,6 +19,7 @@ export const RecorderHUD: React.FC<RecorderHUDProps> = ({
   onFinishInterview,
   onCancel,
 }) => {
+  const isMobile = isMobileVariant();
   const [status, setStatus] = useState<RecordingStatus>('idle');
   const [encoderMode, setEncoderMode] = useState<EncoderChoice>('mp3_worker');
   const [elapsedMs, setElapsedMs] = useState(0);
@@ -25,10 +27,37 @@ export const RecorderHUD: React.FC<RecorderHUDProps> = ({
   const [volumeLevel, setVolumeLevel] = useState(0);
   const [markers, setMarkers] = useState<InterviewMarker[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [showWaveform, setShowWaveform] = useState(true);
 
   const startTimeRef = useRef<number | null>(null);
   const accumulatedMsRef = useRef<number>(0);
   const sessionRecordRef = useRef<ActiveSessionRecord | null>(null);
+  const wakeLockRef = useRef<any>(null);
+
+  const requestWakeLock = async () => {
+    try {
+      const wl = (navigator as any).wakeLock;
+      if (wl && typeof wl.request === 'function' && !wakeLockRef.current) {
+        wakeLockRef.current = await wl.request('screen');
+        wakeLockRef.current?.addEventListener?.('release', () => {
+          wakeLockRef.current = null;
+        });
+      }
+    } catch {
+      // Ignore if Wake Lock is unsupported or denied
+    }
+  };
+
+  const releaseWakeLock = async () => {
+    try {
+      if (wakeLockRef.current) {
+        await wakeLockRef.current.release();
+        wakeLockRef.current = null;
+      }
+    } catch {
+      wakeLockRef.current = null;
+    }
+  };
 
   // Time formatter
   const formatTime = (ms: number): string => {
@@ -94,8 +123,10 @@ export const RecorderHUD: React.FC<RecorderHUDProps> = ({
 
       startTimeRef.current = Date.now();
       setStatus('recording');
+      void requestWakeLock();
     } catch (err: any) {
       setErrorMsg(err.message || 'Failed to access audio hardware');
+      void releaseWakeLock();
     }
   };
 
@@ -108,6 +139,7 @@ export const RecorderHUD: React.FC<RecorderHUDProps> = ({
     }
     setElapsedMs(accumulatedMsRef.current);
     setStatus('paused');
+    void releaseWakeLock();
   };
 
   // Resume
@@ -115,6 +147,7 @@ export const RecorderHUD: React.FC<RecorderHUDProps> = ({
     audioRecorder.resume();
     startTimeRef.current = Date.now();
     setStatus('recording');
+    void requestWakeLock();
   };
 
   // Stop / End interview
@@ -125,6 +158,7 @@ export const RecorderHUD: React.FC<RecorderHUDProps> = ({
 
     const finalMs = getCurrentElapsedMs();
     setStatus('stopped');
+    void releaseWakeLock();
     await audioRecorder.stop();
     await storageService.markSessionCompleted(metadata.sessionId, finalMs);
 
@@ -150,9 +184,38 @@ export const RecorderHUD: React.FC<RecorderHUDProps> = ({
     }
   };
 
+  // Update marker note
+  const handleUpdateMarker = async (id: string, note: string) => {
+    setMarkers((prev) => prev.map((m) => (m.id === id ? { ...m, note } : m)));
+
+    if (sessionRecordRef.current) {
+      sessionRecordRef.current.markers = sessionRecordRef.current.markers.map((m) =>
+        m.id === id ? { ...m, note } : m
+      );
+      await storageService.saveSession(sessionRecordRef.current);
+    }
+  };
+
+  // Update marker category
+  const handleUpdateMarkerCategory = async (id: string, category: MarkerCategory) => {
+    setMarkers((prev) => prev.map((m) => (m.id === id ? { ...m, category } : m)));
+
+    if (sessionRecordRef.current) {
+      sessionRecordRef.current.markers = sessionRecordRef.current.markers.map((m) =>
+        m.id === id ? { ...m, category } : m
+      );
+      await storageService.saveSession(sessionRecordRef.current);
+    }
+  };
+
   // Remove marker
-  const handleDeleteMarker = (id: string) => {
-    setMarkers(markers.filter((m) => m.id !== id));
+  const handleDeleteMarker = async (id: string) => {
+    setMarkers((prev) => prev.filter((m) => m.id !== id));
+
+    if (sessionRecordRef.current) {
+      sessionRecordRef.current.markers = sessionRecordRef.current.markers.filter((m) => m.id !== id);
+      await storageService.saveSession(sessionRecordRef.current);
+    }
   };
 
   // Live timer & volume meter interval during active recording
@@ -179,24 +242,37 @@ export const RecorderHUD: React.FC<RecorderHUDProps> = ({
   // Teardown audio hardware strictly when unmounting
   useEffect(() => {
     return () => {
+      void releaseWakeLock();
       audioRecorder.stop();
     };
   }, []);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: isMobile ? '1rem' : '1.5rem' }}>
       {/* Session Metadata Header */}
-      <div style={{ background: '#1e293b', padding: '1.25rem 1.5rem', borderRadius: '8px', border: '1px solid #334155', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div
+        style={{
+          background: '#1e293b',
+          padding: isMobile ? '1rem' : '1.25rem 1.5rem',
+          borderRadius: '8px',
+          border: '1px solid #334155',
+          display: 'flex',
+          flexDirection: isMobile ? 'column' : 'row',
+          justifyContent: 'space-between',
+          alignItems: isMobile ? 'stretch' : 'center',
+          gap: '0.75rem',
+        }}
+      >
         <div>
           <div style={{ fontSize: '0.8rem', textTransform: 'uppercase', color: '#94a3b8', letterSpacing: '0.05em' }}>Active Session</div>
-          <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#f8fafc' }}>{metadata.title}</h2>
+          <h2 style={{ fontSize: isMobile ? '1.1rem' : '1.25rem', fontWeight: 700, color: '#f8fafc' }}>{metadata.title}</h2>
           <div style={{ fontSize: '0.85rem', color: '#cbd5e1', marginTop: '0.2rem' }}>
             Event: <strong>{metadata.eventName}</strong> | Location: <strong>{metadata.location}</strong>
           </div>
         </div>
 
         {/* Status Pill */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: isMobile ? 'space-between' : 'flex-end', gap: '0.75rem' }}>
           <div style={{
             display: 'inline-flex',
             alignItems: 'center',
@@ -239,14 +315,25 @@ export const RecorderHUD: React.FC<RecorderHUDProps> = ({
       )}
 
       {/* Primary Recording Console */}
-      <div style={{ background: '#1e293b', padding: '1.75rem', borderRadius: '8px', border: '1px solid #334155' }}>
+      <div style={{ background: '#1e293b', padding: isMobile ? '1rem' : '1.75rem', borderRadius: '8px', border: '1px solid #334155' }}>
         {/* Encoder Selector (only configurable before starting) */}
         {status === 'idle' && (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '1.25rem', marginBottom: '1.25rem', borderBottom: '1px solid #334155' }}>
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: isMobile ? 'column' : 'row',
+              alignItems: isMobile ? 'stretch' : 'center',
+              justifyContent: 'space-between',
+              gap: '0.65rem',
+              paddingBottom: '1.1rem',
+              marginBottom: '1.1rem',
+              borderBottom: '1px solid #334155',
+            }}
+          >
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#94a3b8', fontSize: '0.85rem' }}>
               <Settings size={16} /> Encoder Pipeline:
             </div>
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: '0.5rem' }}>
               <button
                 type="button"
                 onClick={() => setEncoderMode('mp3_worker')}
@@ -254,7 +341,7 @@ export const RecorderHUD: React.FC<RecorderHUDProps> = ({
                   background: encoderMode === 'mp3_worker' ? '#2563eb' : '#0f172a',
                   color: '#fff',
                   border: '1px solid #334155',
-                  padding: '0.35rem 0.75rem',
+                  padding: isMobile ? '0.55rem 0.75rem' : '0.35rem 0.75rem',
                   borderRadius: '6px',
                   fontSize: '0.8rem',
                   fontWeight: 600,
@@ -270,7 +357,7 @@ export const RecorderHUD: React.FC<RecorderHUDProps> = ({
                   background: encoderMode === 'native_fallback' ? '#2563eb' : '#0f172a',
                   color: '#fff',
                   border: '1px solid #334155',
-                  padding: '0.35rem 0.75rem',
+                  padding: isMobile ? '0.55rem 0.75rem' : '0.35rem 0.75rem',
                   borderRadius: '6px',
                   fontSize: '0.8rem',
                   fontWeight: 600,
@@ -284,8 +371,8 @@ export const RecorderHUD: React.FC<RecorderHUDProps> = ({
         )}
 
         {/* Big Timer */}
-        <div style={{ textAlign: 'center', margin: '1rem 0' }}>
-          <div style={{ fontFamily: 'monospace', fontSize: '3.5rem', fontWeight: 700, letterSpacing: '0.05em', color: status === 'recording' ? '#38bdf8' : '#f8fafc' }}>
+        <div style={{ textAlign: 'center', margin: isMobile ? '0.65rem 0' : '1rem 0' }}>
+          <div style={{ fontFamily: 'monospace', fontSize: isMobile ? '2.65rem' : '3.5rem', fontWeight: 700, letterSpacing: '0.05em', color: status === 'recording' ? '#38bdf8' : '#f8fafc' }}>
             {formatTime(elapsedMs)}
           </div>
           <div style={{ fontSize: '0.85rem', color: '#94a3b8' }}>
@@ -294,7 +381,7 @@ export const RecorderHUD: React.FC<RecorderHUDProps> = ({
         </div>
 
         {/* Live Audio Meter & Waveform */}
-        <div style={{ marginBottom: '1.5rem' }}>
+        <div style={{ marginBottom: isMobile ? '1rem' : '1.5rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem', fontSize: '0.8rem', color: '#94a3b8' }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}><Mic size={14} /> Input Meter</span>
             <span>{volumeLevel}% {volumeLevel > 90 && <strong style={{ color: '#ef4444' }}>CLIPPING</strong>}</span>
@@ -310,17 +397,41 @@ export const RecorderHUD: React.FC<RecorderHUDProps> = ({
             }} />
           </div>
 
+          {isMobile && (
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: showWaveform ? '0.5rem' : 0 }}>
+              <button
+                type="button"
+                onClick={() => setShowWaveform((prev) => !prev)}
+                style={{
+                  background: 'transparent',
+                  border: '1px solid #334155',
+                  color: '#94a3b8',
+                  borderRadius: '6px',
+                  padding: '0.3rem 0.7rem',
+                  fontSize: '0.78rem',
+                  cursor: 'pointer',
+                }}
+              >
+                {showWaveform ? 'Hide Waveform' : 'Show Waveform'}
+              </button>
+            </div>
+          )}
+
           {/* Canvas Waveform */}
-          <WaveformVisualizer isRecording={status === 'recording'} isPaused={status === 'paused'} />
+          {(!isMobile || showWaveform) && (
+            <WaveformVisualizer isRecording={status === 'recording'} isPaused={status === 'paused'} />
+          )}
         </div>
 
         {/* Transport Action Buttons */}
-        <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'center', gap: isMobile ? '0.65rem' : '1rem', flexWrap: 'wrap' }}>
           {status === 'idle' && (
             <button
               type="button"
               onClick={handleStart}
               style={{
+                width: isMobile ? '100%' : undefined,
+                justifyContent: 'center',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '0.5rem',
@@ -328,7 +439,7 @@ export const RecorderHUD: React.FC<RecorderHUDProps> = ({
                 color: '#fff',
                 border: 'none',
                 borderRadius: '8px',
-                padding: '0.85rem 2rem',
+                padding: isMobile ? '0.95rem 1.5rem' : '0.85rem 2rem',
                 fontSize: '1.1rem',
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -345,6 +456,8 @@ export const RecorderHUD: React.FC<RecorderHUDProps> = ({
                 type="button"
                 onClick={handlePause}
                 style={{
+                  flex: isMobile ? 1 : undefined,
+                  justifyContent: 'center',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.5rem',
@@ -352,7 +465,7 @@ export const RecorderHUD: React.FC<RecorderHUDProps> = ({
                   color: '#1e293b',
                   border: 'none',
                   borderRadius: '8px',
-                  padding: '0.75rem 1.5rem',
+                  padding: isMobile ? '0.9rem 1rem' : '0.75rem 1.5rem',
                   fontSize: '1rem',
                   fontWeight: 600,
                   cursor: 'pointer'
@@ -365,6 +478,8 @@ export const RecorderHUD: React.FC<RecorderHUDProps> = ({
                 type="button"
                 onClick={handleEndInterview}
                 style={{
+                  flex: isMobile ? 1 : undefined,
+                  justifyContent: 'center',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.5rem',
@@ -372,7 +487,7 @@ export const RecorderHUD: React.FC<RecorderHUDProps> = ({
                   color: '#fff',
                   border: 'none',
                   borderRadius: '8px',
-                  padding: '0.75rem 1.5rem',
+                  padding: isMobile ? '0.9rem 1rem' : '0.75rem 1.5rem',
                   fontSize: '1rem',
                   fontWeight: 600,
                   cursor: 'pointer'
@@ -389,6 +504,8 @@ export const RecorderHUD: React.FC<RecorderHUDProps> = ({
                 type="button"
                 onClick={handleResume}
                 style={{
+                  flex: isMobile ? 1 : undefined,
+                  justifyContent: 'center',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.5rem',
@@ -396,7 +513,7 @@ export const RecorderHUD: React.FC<RecorderHUDProps> = ({
                   color: '#fff',
                   border: 'none',
                   borderRadius: '8px',
-                  padding: '0.75rem 1.5rem',
+                  padding: isMobile ? '0.9rem 1rem' : '0.75rem 1.5rem',
                   fontSize: '1rem',
                   fontWeight: 600,
                   cursor: 'pointer'
@@ -409,6 +526,8 @@ export const RecorderHUD: React.FC<RecorderHUDProps> = ({
                 type="button"
                 onClick={handleEndInterview}
                 style={{
+                  flex: isMobile ? 1 : undefined,
+                  justifyContent: 'center',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.5rem',
@@ -416,7 +535,7 @@ export const RecorderHUD: React.FC<RecorderHUDProps> = ({
                   color: '#fff',
                   border: 'none',
                   borderRadius: '8px',
-                  padding: '0.75rem 1.5rem',
+                  padding: isMobile ? '0.9rem 1rem' : '0.75rem 1.5rem',
                   fontSize: '1rem',
                   fontWeight: 600,
                   cursor: 'pointer'
@@ -435,14 +554,22 @@ export const RecorderHUD: React.FC<RecorderHUDProps> = ({
         elapsedMs={elapsedMs}
         formatTime={formatTime}
         onAddMarker={handleAddMarker}
+        subtopics={metadata.subtopics}
+        subtopicDetails={metadata.subtopicDetails}
         disabled={status !== 'recording' && status !== 'paused'}
       />
 
-      <div style={{ background: '#1e293b', padding: '1.25rem', borderRadius: '8px', border: '1px solid #334155' }}>
+      <div style={{ background: '#1e293b', padding: isMobile ? '1rem' : '1.25rem', borderRadius: '8px', border: '1px solid #334155' }}>
         <h4 style={{ fontSize: '0.9rem', fontWeight: 600, color: '#f8fafc', marginBottom: '0.75rem' }}>
           Chronological Markers ({markers.length})
         </h4>
-        <ActiveMarkersList markers={markers} onDeleteMarker={handleDeleteMarker} />
+        <ActiveMarkersList
+          markers={markers}
+          subtopicDetails={metadata.subtopicDetails}
+          onUpdateMarker={handleUpdateMarker}
+          onUpdateMarkerCategory={handleUpdateMarkerCategory}
+          onDeleteMarker={handleDeleteMarker}
+        />
       </div>
     </div>
   );
