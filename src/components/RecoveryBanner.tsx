@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertTriangle, RotateCcw, Trash2 } from 'lucide-react';
 import { ActiveSessionRecord } from '../types';
+import { isMobileVariant } from '../utils/appVariant';
 
 interface RecoveryBannerProps {
   session: ActiveSessionRecord;
@@ -13,6 +14,7 @@ export const RecoveryBanner: React.FC<RecoveryBannerProps> = ({
   onRecover,
   onDiscard,
 }) => {
+  const isMobile = isMobileVariant();
   const dateStr = new Date(session.startedAt).toLocaleString();
 
   return (
@@ -23,7 +25,8 @@ export const RecoveryBanner: React.FC<RecoveryBannerProps> = ({
       padding: '1rem 1.25rem',
       marginBottom: '1.5rem',
       display: 'flex',
-      alignItems: 'center',
+      flexDirection: isMobile ? 'column' : 'row',
+      alignItems: isMobile ? 'stretch' : 'center',
       justifyContent: 'space-between',
       gap: '1rem',
       color: '#fef3c7'
@@ -40,10 +43,12 @@ export const RecoveryBanner: React.FC<RecoveryBannerProps> = ({
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: '0.5rem' }}>
+      <div style={{ display: 'flex', gap: '0.5rem', width: isMobile ? '100%' : 'auto' }}>
         <button
           onClick={onRecover}
           style={{
+            flex: isMobile ? 1 : undefined,
+            justifyContent: 'center',
             display: 'flex',
             alignItems: 'center',
             gap: '0.4rem',
@@ -62,6 +67,8 @@ export const RecoveryBanner: React.FC<RecoveryBannerProps> = ({
         <button
           onClick={onDiscard}
           style={{
+            flex: isMobile ? 1 : undefined,
+            justifyContent: 'center',
             display: 'flex',
             alignItems: 'center',
             gap: '0.4rem',

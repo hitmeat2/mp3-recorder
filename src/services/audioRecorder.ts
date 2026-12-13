@@ -50,7 +50,14 @@ export class AudioRecordingService {
 
     // Initialize AudioContext & Analyser for visualizer
     const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
-    this.audioContext = new AudioContextClass({ sampleRate: 44100 });
+    try {
+      this.audioContext = new AudioContextClass({ sampleRate: 44100 });
+    } catch {
+      this.audioContext = new AudioContextClass();
+    }
+    if (this.audioContext.state === 'suspended') {
+      await this.audioContext.resume();
+    }
     this.sourceNode = this.audioContext.createMediaStreamSource(this.mediaStream);
     this.analyserNode = this.audioContext.createAnalyser();
     this.analyserNode.fftSize = 256;
@@ -69,6 +76,7 @@ export class AudioRecordingService {
     if (!this.audioContext || !this.sourceNode) return;
     const ctx = this.audioContext;
     const src = this.sourceNode;
+    const actualSampleRate = ctx.sampleRate || 44100;
 
     return new Promise((resolve, reject) => {
       try {
@@ -99,10 +107,10 @@ export class AudioRecordingService {
           reject(new Error(`Web Worker initialization failed: ${e.message}`));
         };
 
-        // 2000ms slice cadence, 44.1kHz, 128kbps mono
+        // 2000ms slice cadence, actual AudioContext sampleRate, 128kbps mono
         this.worker.postMessage({
           type: 'START',
-          sampleRate: 44100,
+          sampleRate: actualSampleRate,
           kbps: 128,
           sliceIntervalMs: 2000,
         });

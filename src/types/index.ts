@@ -1,4 +1,4 @@
-export type ParticipantRole = 'interviewer' | 'interviewee' | 'observer';
+export type ParticipantRole = 'interviewer' | 'interviewee' | 'observer' | 'respondent';
 
 export interface Participant {
   id: string;
@@ -7,6 +7,15 @@ export interface Participant {
   title?: string;
   organization?: string;
   email?: string;
+}
+
+export interface SubtopicDetail {
+  subtopic: string;
+  event?: string;
+  demand?: string;
+  criteria?: string;
+  unit?: string;
+  warfightingFunction?: string;
 }
 
 export interface InterviewMetadata {
@@ -20,6 +29,9 @@ export interface InterviewMetadata {
   actualStartTime?: string;
   endTime?: string;
   participants: Participant[];
+  outputFileName?: string;
+  subtopics?: string[];
+  subtopicDetails?: SubtopicDetail[];
   customFields?: Record<string, string>;
 }
 
@@ -28,6 +40,7 @@ export type MarkerCategory =
   | 'follow_up'
   | 'action_item'
   | 'topic_change'
+  | 'key_topic'
   | 'custom';
 
 export interface InterviewMarker {

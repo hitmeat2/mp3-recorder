@@ -6,6 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "build:standalone": "npm run build && node scripts/build-standalone.mjs",
+    "build:standalone:desktop": "npm run build && node scripts/build-standalone.mjs --variant=desktop",
+    "build:standalone:mobile": "npm run build && node scripts/build-standalone.mjs --variant=mobile",
     "preview": "vite preview"
   },
   "dependencies": {

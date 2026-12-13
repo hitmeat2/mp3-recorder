@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Mic, CheckCircle2, ChevronRight, Layers } from 'lucide-react';
 import { InterviewMetadata, ActiveSessionRecord } from './types';
 import { storageService } from './services/storageService';
+import { isMobileVariant } from './utils/appVariant';
 import { MetadataForm } from './components/MetadataForm';
 import { RecorderHUD } from './components/RecorderHUD';
 import { ReviewPanel } from './components/ReviewPanel';
@@ -10,10 +11,17 @@ import { RecoveryBanner } from './components/RecoveryBanner';
 type Step = 'metadata' | 'recording' | 'review';
 
 export const App: React.FC = () => {
+  const isMobile = isMobileVariant();
   const [step, setStep] = useState<Step>('metadata');
   const [activeMetadata, setActiveMetadata] = useState<InterviewMetadata | null>(null);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [recoveredSession, setRecoveredSession] = useState<ActiveSessionRecord | null>(null);
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.body.classList.toggle('mobile-variant', isMobile);
+    }
+  }, [isMobile]);
 
   // Check for unsaved crashed session on startup
   useEffect(() => {
@@ -64,27 +72,47 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div style={{ maxWidth: '960px', margin: '0 auto', padding: '2rem 1rem' }}>
+    <div style={{ maxWidth: isMobile ? '540px' : '960px', margin: '0 auto', padding: isMobile ? '0.9rem 0.75rem 2rem' : '2rem 1rem' }}>
       {/* App Header */}
-      <header style={{ marginBottom: '2rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #334155', paddingBottom: '1.25rem' }}>
+      <header
+        style={{
+          marginBottom: isMobile ? '1.25rem' : '2rem',
+          display: 'flex',
+          flexDirection: isMobile ? 'column' : 'row',
+          alignItems: isMobile ? 'stretch' : 'center',
+          justifyContent: 'space-between',
+          gap: isMobile ? '0.75rem' : '1rem',
+          borderBottom: '1px solid #334155',
+          paddingBottom: isMobile ? '0.9rem' : '1.25rem',
+        }}
+      >
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
             <div style={{ background: '#2563eb', padding: '0.5rem', borderRadius: '8px', display: 'flex' }}>
               <Mic size={22} color="#ffffff" />
             </div>
             <div>
-              <h1 style={{ fontSize: '1.4rem', fontWeight: 700, letterSpacing: '-0.02em', color: '#f8fafc' }}>
-                MP3 Interview Transcriber
+              <h1 style={{ fontSize: isMobile ? '1.2rem' : '1.4rem', fontWeight: 700, letterSpacing: '-0.02em', color: '#f8fafc' }}>
+                C2IA MP3 Recorder
               </h1>
-              <p style={{ fontSize: '0.85rem', color: '#94a3b8' }}>
-                Palantir OSDK Workspace • AIP Speech-to-Text Pipeline
+              <p style={{ fontSize: isMobile ? '0.78rem' : '0.85rem', color: '#94a3b8' }}>
+                Observer Collection Tool • {isMobile ? 'Mobile Recorder' : 'Speech-to-Text Preparation Recorder'}
               </p>
             </div>
           </div>
         </div>
 
         {/* Wizard Step Indicator */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem' }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: isMobile ? 'space-between' : 'flex-start',
+            gap: isMobile ? '0.35rem' : '0.5rem',
+            fontSize: isMobile ? '0.78rem' : '0.85rem',
+            flexWrap: 'wrap',
+          }}
+        >
           <span style={{
             display: 'flex',
             alignItems: 'center',
@@ -159,9 +187,22 @@ export const App: React.FC = () => {
       </main>
 
       {/* Footer Info */}
-      <footer style={{ marginTop: '3rem', paddingTop: '1.25rem', borderTop: '1px solid #1e293b', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem', color: '#64748b' }}>
+      <footer
+        style={{
+          marginTop: isMobile ? '2rem' : '3rem',
+          paddingTop: '1.25rem',
+          borderTop: '1px solid #1e293b',
+          display: 'flex',
+          flexDirection: isMobile ? 'column' : 'row',
+          justifyContent: 'space-between',
+          alignItems: isMobile ? 'flex-start' : 'center',
+          gap: isMobile ? '0.35rem' : '0.75rem',
+          fontSize: '0.8rem',
+          color: '#64748b',
+        }}
+      >
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-          <Layers size={14} /> Palantir Foundry OSDK Ready • IndexedDB Crash-Resilient Architecture
+          <Layers size={14} /> AI Voice Recorder Transcription Ready • IndexedDB Crash-Resilient Architecture
         </div>
         <div>
           Choice A: Web Worker LAME MP3 + 2s Slices

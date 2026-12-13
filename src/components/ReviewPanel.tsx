@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Download, CloudUpload, CheckCircle, RotateCcw, Volume2, FileText } from 'lucide-react';
-import { ActiveSessionRecord } from '../types';
+import { Download, CloudUpload, CheckCircle, RotateCcw, Volume2, FileText, Copy, Check } from 'lucide-react';
+import { ActiveSessionRecord, MarkerCategory } from '../types';
 import { storageService } from '../services/storageService';
 import { osdkService, UploadResult } from '../services/osdkService';
+import { buildTranscriberPrompt } from '../utils/transcriberPrompt';
+import { isMobileVariant } from '../utils/appVariant';
 import { ActiveMarkersList } from './ActiveMarkersList';
 
 interface ReviewPanelProps {
@@ -14,12 +16,15 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({
   sessionId,
   onStartNew,
 }) => {
+  const isMobile = isMobileVariant();
   const [session, setSession] = useState<ActiveSessionRecord | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
   const [format, setFormat] = useState<string>('mp3');
   const [isUploading, setIsUploading] = useState(false);
   const [uploadResult, setUploadResult] = useState<UploadResult | null>(null);
+  const [promptCopied, setPromptCopied] = useState(false);
+  const isSyncDisabled: boolean = true; // Disabled in standalone mode
 
   const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
 
@@ -60,16 +65,48 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({
     }
   };
 
+  const handleUpdateMarker = async (id: string, note: string) => {
+    if (!session) return;
+    const updatedSession: ActiveSessionRecord = {
+      ...session,
+      markers: session.markers.map((m) => (m.id === id ? { ...m, note } : m)),
+    };
+    setSession(updatedSession);
+    await storageService.saveSession(updatedSession);
+  };
+
+  const handleUpdateMarkerCategory = async (id: string, category: MarkerCategory) => {
+    if (!session) return;
+    const updatedSession: ActiveSessionRecord = {
+      ...session,
+      markers: session.markers.map((m) => (m.id === id ? { ...m, category } : m)),
+    };
+    setSession(updatedSession);
+    await storageService.saveSession(updatedSession);
+  };
+
   const getFormattedFileBase = (): string => {
     if (!session) return 'interview';
     const date = new Date(session.startedAt);
     const pad = (n: number) => n.toString().padStart(2, '0');
     const timestampStr = `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}_${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`;
-    const titleSlug = (session.metadata.title || 'interview')
+
+    const customSlug = (session.metadata.outputFileName || '')
+      .trim()
+      .replace(/\.(mp3|webm|json)$/i, '')
       .replace(/[^a-z0-9_-]/gi, '_')
       .replace(/_+/g, '_')
       .replace(/^_+|_+$/g, '');
-    return `${titleSlug}_${session.sessionId}_${timestampStr}`;
+
+    if (customSlug) {
+      return `${timestampStr}_${customSlug}`;
+    }
+
+    const titleSlug = (session.metadata.title || 'interview')
+      .replace(/[^a-z0-9_-]/gi, '_')
+      .replace(/_+/g, '_')
+      .replace(/^_+|_+$/g, '') || 'interview';
+    return `${timestampStr}_${titleSlug}`;
   };
 
   const handleDownloadAudio = () => {
@@ -83,18 +120,51 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({
   const handleDownloadMetadataJSON = () => {
     if (!session) return;
     const filename = `${getFormattedFileBase()}.${format}`;
+    const sortedMarkers = [...session.markers].sort((a, b) => a.timestampMs - b.timestampMs);
     const exportData = {
-      session: session.metadata,
-      markers: session.markers,
       recordedAt: new Date(session.startedAt).toISOString(),
+      audioFileName: filename,
       durationMs: session.durationMs,
       format,
-      audioFileName: filename,
+      session: session.metadata,
+      markers: sortedMarkers,
     };
     const jsonBlob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(jsonBlob);
     a.download = `${getFormattedFileBase()}_metadata.json`;
+    a.click();
+  };
+
+  const getSessionPromptText = (): string => {
+    const base = getFormattedFileBase();
+    return buildTranscriberPrompt(`${base}.${format}`, `${base}_metadata.json`);
+  };
+
+  const handleCopyPrompt = async () => {
+    const promptText = getSessionPromptText();
+    try {
+      await navigator.clipboard.writeText(promptText);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = promptText;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    setPromptCopied(true);
+    window.setTimeout(() => setPromptCopied(false), 2000);
+  };
+
+  const handleDownloadPrompt = () => {
+    if (!session) return;
+    const promptBlob = new Blob([getSessionPromptText()], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(promptBlob);
+    a.download = `${getFormattedFileBase()}_prompt.txt`;
     a.click();
   };
 
@@ -133,10 +203,10 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({
   const { metadata, markers } = session;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: isMobile ? '1rem' : '1.5rem' }}>
       {/* Session Title Card */}
-      <div style={{ background: '#1e293b', padding: '1.5rem', borderRadius: '8px', border: '1px solid #334155' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+      <div style={{ background: '#1e293b', padding: isMobile ? '1rem' : '1.5rem', borderRadius: '8px', border: '1px solid #334155' }}>
+        <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', justifyContent: 'space-between', alignItems: isMobile ? 'stretch' : 'flex-start', gap: isMobile ? '0.75rem' : '1rem' }}>
           <div>
             <div style={{ fontSize: '0.8rem', textTransform: 'uppercase', color: '#10b981', fontWeight: 600, letterSpacing: '0.05em' }}>
               Finalized Recording
@@ -193,9 +263,9 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({
       </div>
 
       {/* Participants & Markers Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.5rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fit, minmax(320px, 1fr))', gap: isMobile ? '1rem' : '1.5rem' }}>
         {/* Participants */}
-        <div style={{ background: '#1e293b', padding: '1.25rem', borderRadius: '8px', border: '1px solid #334155' }}>
+        <div style={{ background: '#1e293b', padding: isMobile ? '1rem' : '1.25rem', borderRadius: '8px', border: '1px solid #334155' }}>
           <h3 style={{ fontSize: '1rem', fontWeight: 600, color: '#f8fafc', marginBottom: '1rem' }}>
             Session Participants ({metadata.participants.length})
           </h3>
@@ -212,30 +282,36 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({
         </div>
 
         {/* Markers timeline navigation */}
-        <div style={{ background: '#1e293b', padding: '1.25rem', borderRadius: '8px', border: '1px solid #334155' }}>
+        <div style={{ background: '#1e293b', padding: isMobile ? '1rem' : '1.25rem', borderRadius: '8px', border: '1px solid #334155' }}>
           <h3 style={{ fontSize: '1rem', fontWeight: 600, color: '#f8fafc', marginBottom: '0.35rem' }}>
             Timeline Markers ({markers.length})
           </h3>
           <p style={{ fontSize: '0.8rem', color: '#94a3b8', marginBottom: '1rem' }}>
-            Click any marker below to seek audio playback to that exact moment.
+            Click any marker below to seek audio playback, click its category badge to change type, or click the edit icon to update its note.
           </p>
-          <ActiveMarkersList markers={markers} onMarkerClick={handleMarkerClick} />
+          <ActiveMarkersList
+            markers={markers}
+            subtopicDetails={metadata.subtopicDetails}
+            onMarkerClick={handleMarkerClick}
+            onUpdateMarker={handleUpdateMarker}
+            onUpdateMarkerCategory={handleUpdateMarkerCategory}
+          />
         </div>
       </div>
 
-      {/* Palantir OSDK Sync & Export Actions */}
-      <div style={{ background: '#1e293b', padding: '1.5rem', borderRadius: '8px', border: '1px solid #334155' }}>
+        {/* Recorder & Media Set Sync */}
+      <div style={{ background: '#1e293b', padding: isMobile ? '1rem' : '1.5rem', borderRadius: '8px', border: '1px solid #334155' }}>
         <h3 style={{ fontSize: '1rem', fontWeight: 600, color: '#f8fafc', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <CloudUpload size={18} color="#38bdf8" /> Palantir OSDK & Media Set Sync
+          <CloudUpload size={18} color="#38bdf8" /> Recorder & Media Set Sync
         </h3>
         <p style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: '1.25rem' }}>
-          Commits this interview record to the Palantir Ontology, uploads the binary MP3 to the configured Media Set, and queues Palantir AIP Speech-to-Text Pipeline processing.
+          This function is currently disabled. Only the MP3 and JSON downloads are available to transcribe the interview in GENAI or another AI platform.
         </p>
 
         {uploadResult && uploadResult.success && (
           <div style={{ background: 'rgba(16, 185, 129, 0.15)', border: '1px solid #10b981', color: '#6ee7b7', padding: '1rem', borderRadius: '8px', marginBottom: '1.25rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 600, fontSize: '0.95rem' }}>
-              <CheckCircle size={18} /> Successfully Synced to Palantir Foundry!
+              <CheckCircle size={18} /> Successfully Synced!
             </div>
             <div style={{ fontSize: '0.85rem', marginTop: '0.4rem', color: '#cbd5e1' }}>
               <div>Media File RID: <code style={{ color: '#38bdf8' }}>{uploadResult.mediaFileRid}</code></div>
@@ -245,34 +321,45 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({
           </div>
         )}
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
+        <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', flexWrap: 'wrap', gap: '0.75rem' }}>
           <button
             type="button"
-            disabled={isUploading || (uploadResult?.success ?? false)}
+            disabled={isSyncDisabled || isUploading || (uploadResult?.success ?? false)}
             onClick={handleSyncToFoundry}
+            title={isSyncDisabled ? 'Direct sync is disabled in standalone mode. Use MP3 or JSON metadata download.' : undefined}
             style={{
+              width: isMobile ? '100%' : undefined,
+              justifyContent: 'center',
               display: 'inline-flex',
               alignItems: 'center',
               gap: '0.5rem',
-              background: uploadResult?.success ? '#10b981' : '#2563eb',
-              color: '#fff',
-              border: 'none',
+              background: isSyncDisabled ? '#1e293b' : uploadResult?.success ? '#10b981' : '#2563eb',
+              color: isSyncDisabled ? '#64748b' : '#fff',
+              border: isSyncDisabled ? '1px solid #334155' : 'none',
               borderRadius: '6px',
               padding: '0.65rem 1.25rem',
               fontWeight: 600,
               fontSize: '0.9rem',
-              cursor: isUploading || uploadResult?.success ? 'default' : 'pointer',
-              opacity: isUploading ? 0.7 : 1,
+              cursor: isSyncDisabled ? 'not-allowed' : isUploading || uploadResult?.success ? 'default' : 'pointer',
+              opacity: isSyncDisabled ? 0.6 : isUploading ? 0.7 : 1,
             }}
           >
-            <CloudUpload size={18} />
-            {isUploading ? 'Uploading to Foundry...' : uploadResult?.success ? 'Synced to Foundry AIP' : 'Sync to Palantir Foundry'}
+            <CloudUpload size={18} color={isSyncDisabled ? '#64748b' : undefined} />
+            {isSyncDisabled
+              ? 'Sync (Disabled)'
+              : isUploading
+                ? 'Uploading to Foundry...'
+                : uploadResult?.success
+                  ? 'Synced to Foundry AIP'
+                  : 'Sync to Palantir Foundry'}
           </button>
 
           <button
             type="button"
             onClick={handleDownloadAudio}
             style={{
+              width: isMobile ? '100%' : undefined,
+              justifyContent: 'center',
               display: 'inline-flex',
               alignItems: 'center',
               gap: '0.4rem',
@@ -293,6 +380,8 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({
             type="button"
             onClick={handleDownloadMetadataJSON}
             style={{
+              width: isMobile ? '100%' : undefined,
+              justifyContent: 'center',
               display: 'inline-flex',
               alignItems: 'center',
               gap: '0.4rem',
@@ -307,6 +396,51 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({
             }}
           >
             <FileText size={16} /> Export JSON Metadata
+          </button>
+
+          <button
+            type="button"
+            onClick={handleCopyPrompt}
+            style={{
+              width: isMobile ? '100%' : undefined,
+              justifyContent: 'center',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+              background: promptCopied ? 'rgba(16, 185, 129, 0.15)' : '#0f172a',
+              border: promptCopied ? '1px solid #10b981' : '1px solid #334155',
+              color: promptCopied ? '#6ee7b7' : '#f8fafc',
+              borderRadius: '6px',
+              padding: '0.65rem 1rem',
+              fontWeight: 500,
+              fontSize: '0.85rem',
+              cursor: 'pointer',
+            }}
+          >
+            {promptCopied ? <Check size={16} /> : <Copy size={16} />}
+            {promptCopied ? 'Copied AI Prompt!' : 'Copy AI Prompt'}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleDownloadPrompt}
+            style={{
+              width: isMobile ? '100%' : undefined,
+              justifyContent: 'center',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+              background: '#0f172a',
+              border: '1px solid #334155',
+              color: '#f8fafc',
+              borderRadius: '6px',
+              padding: '0.65rem 1rem',
+              fontWeight: 500,
+              fontSize: '0.85rem',
+              cursor: 'pointer',
+            }}
+          >
+            <Download size={16} /> Download AI Prompt
           </button>
         </div>
       </div>

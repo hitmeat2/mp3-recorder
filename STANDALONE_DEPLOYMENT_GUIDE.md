@@ -1,8 +1,9 @@
 # Palantir Foundry Standalone Deployment Guide (Single-File HTML)
 
 > **Document:** Standalone Single-File Deployment Manual  
-> **Target File:** `mp3-transcriber-standalone.html` (~738 KB)  
-> **Target Platform:** Palantir Foundry (Slate, Workshop, Compass) & Offline Workstations  
+> **Worktree:** `Standalone-Enhancement` (`STANDALONE_DEPLOYMENT_GUIDE.md`)  
+> **Target Files:** `mp3-transcriber-standalone.html` (Desktop, ~777 KB) & `mp3-transcriber-standalone-mobile.html` (Mobile, ~777 KB)  
+> **Target Platform:** Palantir Foundry (Slate, Workshop, Compass), Mobile/Desktop Browsers & Offline Workstations  
 > **Target Audience:** Developers without Developer Console permissions, without Git remote access, or operating in air-gapped/proxy-restricted Foundry stacks  
 > **Date:** December 2026  
 
@@ -42,10 +43,23 @@ Despite living inside a single file, **no features were stripped**:
 2. **Background MP3 Encoding:** Encodes 128 kbps MP3 slices via in-memory Web Workers off the UI thread.
 3. **Continuous 2s IndexedDB Persistence:** Persists audio slices every 2 seconds for zero-data-loss crash resilience.
 4. **Oscilloscope Canvas Visualizer:** Real-time 60fps waveform rendering sampled from `AnalyserNode`.
-5. **Timeline Marker Bookmarking:** High-precision wall-clock millisecond tags across 5 color-coded categories.
-6. **Seekable Review Player:** Built-in audio playback with one-click marker seeking.
-7. **Standardized Downloads:** Formatted `<Title>_<SessionID>_<Timestamp>.mp3` and matching JSON metadata.
-8. **Palantir Foundry Ingestion:** Direct multipart upload to Foundry Media Sets and Ontology Action creation.
+5. **Timeline Marker Bookmarking & Subtopics:** High-precision wall-clock millisecond tags across 5 category buttons plus collapsible `Key Topic` subtopic pills (parsed from `*`-delineated Setup input or Learning Demands CSV import with hover supporting-info cards, repeatable across timestamps), clickable category badge re-classification, and inline marker note editing during recording and review.
+6. **Seekable Review Player:** Built-in audio playback with one-click marker seeking and post-recording marker note/category editing persisted to IndexedDB.
+7. **Standardized Downloads & AI Prompt Export:** Timestamp-leading `<YYYYMMDD_HHMMSS>_<Title|CustomName>.mp3`, ordered `_metadata.json` (including `session.subtopicDetails`), and `Copy AI Prompt` / `Download AI Prompt` (`_prompt.txt`) for transcription in GENAI or other AI platforms.
+8. **Palantir Foundry Ingestion (Disabled in Standalone Default):** `osdkService.ts` retains Foundry Media Set upload and Ontology Action dispatchers, while `ReviewPanel.tsx` displays `Sync (Disabled)` in standalone mode so operators export MP3 + JSON + Prompt cleanly without backend dependencies.
+
+### Building Desktop & Mobile Standalone HTML from Source
+After modifying code in `src/` or `public/`:
+```bash
+npm run build:standalone          # Builds BOTH desktop + mobile standalone HTML (~777 KB each)
+npm run build:standalone:desktop  # Builds mp3-transcriber-standalone.html only
+npm run build:standalone:mobile   # Builds mp3-transcriber-standalone-mobile.html only
+```
+This runs `tsc && vite build` and executes `scripts/build-standalone.mjs` to inline the compiled CSS, JS module, `public/lame.all.js` + `public/mp3Worker.js`, and `public/pcmWorkletProcessor.js` into:
+- **`mp3-transcriber-standalone.html`** (`window.__APP_VARIANT__ = "desktop"`): Classic desktop layout.
+- **`mp3-transcriber-standalone-mobile.html`** (`window.__APP_VARIANT__ = "mobile"`): Mobile/tablet touch edition with single-column forms/review grids, `16px` input sizing (prevents iOS Safari auto-zoom), collapsible waveform, 2-column marker category grid, tap-to-inspect `Info` buttons for CSV details, Screen Wake Lock (`navigator.wakeLock`) while recording, `AudioContext.resume()`, and dynamic hardware `ctx.sampleRate` forwarding to `mp3Worker.js`.
+
+> **Mobile Secure Context Requirement:** Like desktop, iOS Safari and Android Chrome block microphone access (`getUserMedia`) on `file://` URLs. Serve `mp3-transcriber-standalone-mobile.html` over **HTTPS** (e.g., Palantir Compass/Slate, Workshop, or an internal HTTPS web server).
 
 ---
 
@@ -188,11 +202,33 @@ Perform this verification sequence after embedding the standalone file in Slate 
 - [ ] **3. Microphone Hardware Access:** Click **Proceed to Recording HUD** $\rightarrow$ **Start Recording**. Verify that the browser displays the hardware microphone permission prompt and grants access.
 - [ ] **4. Oscilloscope Canvas:** Speak into the microphone. Verify that the visual waveform reacts fluidly in real-time.
 - [ ] **5. In-Memory Web Worker:** Confirm that the digital stopwatch increments without freeze and the **Slices Saved** counter increments every 2 seconds.
-- [ ] **6. In-Flight Bookmarks:** Click **Key Quote**, **Follow-up**, and **Action Item**. Confirm markers appear in the chronological feed with accurate timestamps.
-- [ ] **7. Seekable Playback:** Click **End Interview & Review**. Verify the audio player plays the assembled recording, and clicking any marker seeks directly to that moment.
-- [ ] **8. Formatted Downloads:** Click **Download MP3** and **Download JSON**. Verify the file naming format:  
-  `<Title>_<SessionID>_<YYYYMMDD_HHMMSS>.mp3`
-- [ ] **9. Foundry Media Set Upload:** Click **Sync to Palantir Foundry**. Confirm that the MP3 uploads to the specified `mediaSetRid` using the active browser ambient session, returning a valid `mediaFileRid`.
+- [ ] **6. In-Flight Bookmarks, Subtopics & Hover Cards:** Click **Key Quote**, **Follow-up**, **Action Item**, or any configured **Key Topic** subtopic pill. Confirm markers appear in the chronological feed, subtopics remain repeatable across timestamps, hovering CSV-backed subtopic pills/`Key Topic` markers shows the supporting details card, clicking a marker badge changes its category, and inline note editing saves cleanly.
+- [ ] **7. Seekable Playback:** Click **End Interview & Review**. Verify the audio player plays the assembled recording, clicking any marker seeks directly to that moment, and post-recording marker note/category edits persist.
+- [ ] **8. Formatted Downloads & AI Prompt:** Click **Download MP3**, **Export JSON Metadata**, and **Copy AI Prompt** / **Download AI Prompt**. Verify the file naming format:  
+  `<YYYYMMDD_HHMMSS>_<Title>.mp3`, `<YYYYMMDD_HHMMSS>_<Title>_metadata.json`, and `<YYYYMMDD_HHMMSS>_<Title>_prompt.txt` (or `<YYYYMMDD_HHMMSS>_<CustomName>...`), and confirm `session.subtopicDetails` is present in JSON when a CSV was imported.
+
+---
+
+## 7. Learning Demands CSV Import Schema & Example
+
+Inside Step 1's cogwheel Setup panel (**Import CSV**), the standalone app imports RFC 4180 CSV files containing these column headers (extra columns are dropped, and commas inside `"..."` quotes are preserved):
+
+| CSV Column | Target / Behavior |
+|---|---|
+| `Short Description` | Required — populates subtopic chips (`2.13`) and `Key Topic` marker text (`5.6`). |
+| `Event / Exercise` | Auto-fills **Event Name** (`eventName`) and displays in hover cards (`event`). |
+| `Event-Specific Demand` | Displays in hover cards (`demand`) and exports under `session.subtopicDetails`. |
+| `Observation Criteria` | Displays in hover cards (`criteria`) and exports under `session.subtopicDetails`. |
+| `Assessed Unit` | Auto-fills **Organization / Department** (`primaryOrg`) and displays in hover cards (`unit`). |
+| `Warfighting Function` | Displays in hover cards (`WFF`) and exports under `session.subtopicDetails`. |
+
+```csv
+Short Description,Event / Exercise,Event-Specific Demand,Observation Criteria,Assessed Unit,Warfighting Function
+"Satellite Relay Setup, Primary Link",Exercise Iron Compass,"Did the team establish primary SATCOM link within 15 minutes, including backup power?","Link verified green on network status log, generator load confirmed",3rd Signal Detachment,Command and Control
+Fuel Resupply Point Selection,Exercise Iron Compass,Was the forward refueling point positioned outside threat artillery range?,Grid coordinates plotted on tactical overlay with route clearance,704th Support Battalion,Sustainment
+Casualty Evacuation Comms Check,Exercise Iron Compass,"Did medical teams validate MEDEVAC 9-line transmission, relay, and acknowledgment?",9-line test message logged with response time under 3 minutes,Charlie Medical Company,Protection
+```
+- [ ] **9. Sync Button State (Standalone Default):** Confirm the **Recorder & Media Set Sync** card displays `Sync (Disabled)` with guidance to use MP3 and JSON downloads for GENAI or other AI platforms (unless sync is explicitly re-enabled in a connected Foundry build).
 
 ---
 

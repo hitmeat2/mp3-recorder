@@ -1,12 +1,16 @@
 import React, { useState } from 'react';
-import { Bookmark, Sparkles, HelpCircle, CheckSquare, RefreshCw } from 'lucide-react';
-import { MarkerCategory, InterviewMarker } from '../types';
+import { Bookmark, Sparkles, HelpCircle, CheckSquare, RefreshCw, ChevronDown, ChevronRight, Tag, Info } from 'lucide-react';
+import { MarkerCategory, InterviewMarker, SubtopicDetail } from '../types';
+import { SubtopicHoverCard, findSubtopicDetail, hasSubtopicSupportingInfo } from './SubtopicHoverCard';
+import { isMobileVariant } from '../utils/appVariant';
 
 interface MarkerBarProps {
   sessionId: string;
   elapsedMs: number;
   formatTime: (ms: number) => string;
   onAddMarker: (marker: InterviewMarker) => void;
+  subtopics?: string[];
+  subtopicDetails?: SubtopicDetail[];
   disabled?: boolean;
 }
 
@@ -65,17 +69,22 @@ export const MarkerBar: React.FC<MarkerBarProps> = ({
   elapsedMs,
   formatTime,
   onAddMarker,
+  subtopics = [],
+  subtopicDetails,
   disabled,
 }) => {
+  const isMobile = isMobileVariant();
   const [quickNote, setQuickNote] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<MarkerCategory>('key_quote');
+  const [subtopicsOpen, setSubtopicsOpen] = useState(true);
+  const [hoveredSubtopic, setHoveredSubtopic] = useState<{ detail: SubtopicDetail; rect: DOMRect } | null>(null);
 
   const handleCreateMarker = (cat?: MarkerCategory) => {
     if (disabled) return;
     const activeCategory = cat || selectedCategory;
 
     const marker: InterviewMarker = {
-      id: `m_${Date.now()}`,
+      id: `m_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       sessionId,
       timestampMs: elapsedMs,
       timestampFormatted: formatTime(elapsedMs),
@@ -88,8 +97,24 @@ export const MarkerBar: React.FC<MarkerBarProps> = ({
     setQuickNote('');
   };
 
+  const handleSelectSubtopic = (subtopic: string) => {
+    if (disabled) return;
+
+    const marker: InterviewMarker = {
+      id: `m_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      sessionId,
+      timestampMs: elapsedMs,
+      timestampFormatted: formatTime(elapsedMs),
+      category: 'key_topic',
+      note: subtopic,
+      createdAt: new Date().toISOString(),
+    };
+
+    onAddMarker(marker);
+  };
+
   return (
-    <div style={{ background: '#1e293b', padding: '1.25rem', borderRadius: '8px', border: '1px solid #334155' }}>
+    <div style={{ background: '#1e293b', padding: isMobile ? '1rem' : '1.25rem', borderRadius: '8px', border: '1px solid #334155' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
         <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
           In-Flight Timeline Markers
@@ -100,7 +125,13 @@ export const MarkerBar: React.FC<MarkerBarProps> = ({
       </div>
 
       {/* Category One-Click Buttons */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.75rem' }}>
+      <div
+        style={
+          isMobile
+            ? { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.5rem', marginBottom: '0.75rem' }
+            : { display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.75rem' }
+        }
+      >
         {CATEGORIES.map((cat) => (
           <button
             key={cat.category}
@@ -113,13 +144,14 @@ export const MarkerBar: React.FC<MarkerBarProps> = ({
             style={{
               display: 'inline-flex',
               alignItems: 'center',
+              justifyContent: isMobile ? 'center' : 'flex-start',
               gap: '0.35rem',
               background: cat.bg,
               border: `1px solid ${cat.border}`,
               color: cat.color,
-              padding: '0.45rem 0.75rem',
+              padding: isMobile ? '0.65rem 0.7rem' : '0.45rem 0.75rem',
               borderRadius: '6px',
-              fontSize: '0.8rem',
+              fontSize: isMobile ? '0.85rem' : '0.8rem',
               fontWeight: 600,
               cursor: disabled ? 'not-allowed' : 'pointer',
               opacity: disabled ? 0.6 : 1,
@@ -132,8 +164,119 @@ export const MarkerBar: React.FC<MarkerBarProps> = ({
         ))}
       </div>
 
+      {/* Subtopics quick-tag buttons (just above Optional note input, collapsible, expanded by default) */}
+      {subtopics.length > 0 && (
+        <div style={{ marginBottom: '0.75rem', paddingTop: '0.65rem', borderTop: '1px solid #334155' }}>
+          <button
+            type="button"
+            onClick={() => setSubtopicsOpen((prev) => !prev)}
+            aria-expanded={subtopicsOpen}
+            aria-label="Toggle subtopics section"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.3rem',
+              background: 'transparent',
+              border: 'none',
+              padding: 0,
+              fontSize: '0.75rem',
+              fontWeight: 600,
+              color: '#94a3b8',
+              marginBottom: subtopicsOpen ? '0.45rem' : 0,
+              textTransform: 'uppercase',
+              letterSpacing: '0.04em',
+              cursor: 'pointer',
+            }}
+          >
+            {subtopicsOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+            Subtopics (Tag as Key Topic) ({subtopics.length})
+          </button>
+          {subtopicsOpen && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+              {subtopics.map((sub, idx) => {
+                const detail = findSubtopicDetail(subtopicDetails, sub);
+                const hasInfo = hasSubtopicSupportingInfo(detail);
+                return (
+                  <div key={`${sub}_${idx}`} style={{ display: 'inline-flex', alignItems: 'stretch', gap: '0.25rem' }}>
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => handleSelectSubtopic(sub)}
+                      onMouseEnter={(e) => {
+                        if (!isMobile && hasInfo && detail) {
+                          setHoveredSubtopic({ detail, rect: e.currentTarget.getBoundingClientRect() });
+                        }
+                      }}
+                      onMouseLeave={() => {
+                        if (!isMobile) setHoveredSubtopic(null);
+                      }}
+                      onFocus={(e) => {
+                        if (!isMobile && hasInfo && detail) {
+                          setHoveredSubtopic({ detail, rect: e.currentTarget.getBoundingClientRect() });
+                        }
+                      }}
+                      onBlur={() => {
+                        if (!isMobile) setHoveredSubtopic(null);
+                      }}
+                      title={hasInfo ? undefined : `Tag Key Topic marker: ${sub}`}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.3rem',
+                        background: 'rgba(45, 212, 191, 0.12)',
+                        border: '1px solid rgba(45, 212, 191, 0.4)',
+                        color: '#2dd4bf',
+                        padding: isMobile ? '0.5rem 0.75rem' : '0.35rem 0.65rem',
+                        borderRadius: '6px',
+                        fontSize: isMobile ? '0.82rem' : '0.8rem',
+                        fontWeight: 500,
+                        cursor: disabled ? 'not-allowed' : 'pointer',
+                        opacity: disabled ? 0.6 : 1,
+                      }}
+                    >
+                      <Tag size={12} />
+                      {sub}
+                    </button>
+                    {isMobile && hasInfo && detail && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          setHoveredSubtopic((prev) =>
+                            prev?.detail.subtopic === detail.subtopic ? null : { detail, rect }
+                          );
+                        }}
+                        aria-label={`Inspect ${sub} details`}
+                        title="Tap to view CSV supporting details"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          background: 'rgba(45, 212, 191, 0.18)',
+                          border: '1px solid rgba(45, 212, 191, 0.45)',
+                          color: '#2dd4bf',
+                          borderRadius: '6px',
+                          padding: '0 0.55rem',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <Info size={14} />
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          {hoveredSubtopic && (
+            <SubtopicHoverCard detail={hoveredSubtopic.detail} anchorRect={hoveredSubtopic.rect} />
+          )}
+        </div>
+      )}
+
       {/* Optional Note input */}
-      <div style={{ display: 'flex', gap: '0.5rem' }}>
+      <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: '0.5rem' }}>
         <input
           id="quickMarkerNote"
           name="quickMarkerNote"
@@ -154,7 +297,7 @@ export const MarkerBar: React.FC<MarkerBarProps> = ({
             background: '#0f172a',
             border: '1px solid #334155',
             borderRadius: '6px',
-            padding: '0.55rem 0.75rem',
+            padding: isMobile ? '0.65rem 0.75rem' : '0.55rem 0.75rem',
             color: '#f8fafc',
             fontSize: '0.85rem',
           }}
@@ -164,12 +307,13 @@ export const MarkerBar: React.FC<MarkerBarProps> = ({
           disabled={disabled}
           onClick={() => handleCreateMarker()}
           style={{
+            width: isMobile ? '100%' : undefined,
             background: '#334155',
             color: '#f8fafc',
             border: 'none',
             borderRadius: '6px',
-            padding: '0.55rem 1rem',
-            fontSize: '0.85rem',
+            padding: isMobile ? '0.7rem 1rem' : '0.55rem 1rem',
+            fontSize: isMobile ? '0.9rem' : '0.85rem',
             fontWeight: 500,
             cursor: disabled ? 'not-allowed' : 'pointer',
           }}

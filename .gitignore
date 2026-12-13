@@ -5,4 +5,5 @@ dist/
 recordings/
 *.zip
 mp3-transcriber-standalone.html
+mp3-transcriber-standalone-mobile.html
 

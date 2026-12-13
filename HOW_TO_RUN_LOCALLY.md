@@ -34,7 +34,7 @@ You will see output similar to:
 
 ### Step 3: Browse to the App
 Open your web browser (Chrome, Edge, or Firefox) and navigate to:
-👉 **[http://localhost:3000](http://localhost:3000)**
+👉 **[http://localhost:3000](http://localhost:3000)** (append `?variant=mobile` to preview the mobile UI layout locally)
 
 > **Note on Microphone Access:** Browsers strictly require a **Secure Context** for microphone recording (`navigator.mediaDevices.getUserMedia`). `http://localhost:3000` is automatically treated as a secure origin by Chromium and Firefox. Do not use raw file paths (`file://`).
 
@@ -46,8 +46,11 @@ All project commands are defined in `package.json`:
 
 | Command | Purpose | When to Use |
 |---|---|---|
-| `npm run dev` | Starts the Vite local dev server with Hot Module Reloading (HMR). | Daily development, active testing, and debugging. |
+| `npm run dev` | Starts the Vite local dev server with Hot Module Reloading (HMR). | Daily development, active testing, and debugging (`?variant=mobile` previews mobile layout). |
 | `npm run build` | Compiles TypeScript (`tsc`) and bundles optimized production assets into `dist/`. | Before deploying to Palantir Foundry or committing major milestones. |
+| `npm run build:standalone` | Runs `npm run build` and bundles **both** `mp3-transcriber-standalone.html` (desktop) and `mp3-transcriber-standalone-mobile.html` (mobile). | Generating both standalone HTML deliverables at once. |
+| `npm run build:standalone:desktop` | Runs `npm run build` and bundles only `mp3-transcriber-standalone.html`. | Generating the desktop standalone HTML only. |
+| `npm run build:standalone:mobile` | Runs `npm run build` and bundles only `mp3-transcriber-standalone-mobile.html`. | Generating the mobile/tablet standalone HTML only. |
 | `npm run preview` | Spins up a local static server serving the production `dist/` bundle. | Verifying production behavior and asset paths before deployment. |
 | `npm install` | Installs dependencies defined in `package.json` into `node_modules/`. | After pulling new code or adding new packages. |
 
