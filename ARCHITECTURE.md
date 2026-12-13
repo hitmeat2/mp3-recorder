@@ -7,7 +7,7 @@
 > **Storage:** IndexedDB only — `mp3_transcriber_db`. No `localStorage`, no server  
 > **Date:** December 2026  
 
-Related: [[Standalone — Overview]] · [[Standalone — Agents Guide]] · [[Standalone — Debugging Index]] · [[Standalone — How To Run Locally]] · [[Standalone — Deployment Guide]]
+Related: [[README]] · [[Agents Guide]] · [[Debugging Index]] · [[How To Run Locally]] · [[Standalone Deployment Guide]] · [[How-To Flowchart Image Prompt]]
 
 ---
 
