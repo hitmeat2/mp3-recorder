@@ -53,6 +53,32 @@ Running entirely on the client side, it captures pristine microphone audio, samp
 
 ---
 
+## 📚 Documentation
+
+| Document | Repo file | For |
+|---|---|---|
+| Overview (this hub) | `README.md` | Everyone |
+| Agents Guide | `AGENTS.md` | Developers, AI agents |
+| Architecture & Data Model | `ARCHITECTURE.md` | Developers |
+| Debugging Index | `DEBUGGING_INDEX.md` | Devs, testers, bug reporters |
+| How To Run Locally | `HOW_TO_RUN_LOCALLY.md` | Developers |
+| How To Guide | `HOW_TO_GUIDE.md` | Operators |
+| Deployment Guide (Workshop) | `DEPLOYMENT_GUIDE.md` | Developers, hosts |
+| Session log | `session-log.md` | Developers, agents |
+| New User Guide | `Informationals/New User Guide — Getting Started with MP3 Transcriber.md` | New users |
+| Executive Summary | `Informationals/Executive Summary — Capability & Enterprise Value.md` | Leadership, security |
+
+Foundry-specific guides, kept alongside the set above:
+
+| Document | Covers |
+|---|---|
+| `STANDALONE_DEPLOYMENT_GUIDE.md` | Building and deploying the single-file HTML build to Slate / Workshop |
+| `HOW_TO_MANUALLY_DEPLOY_WITHOUT_GIT.md` | Deploying with no Git remote access |
+| `FOUNDRY_CODE_REPO_PUSH_GUIDE.md` | Pushing local code to Foundry Code Repositories |
+| `TECH_STACK_EVALUATION.md` | The recording-architecture decision record |
+
+---
+
 ## 🏗️ Architecture & Tech Stack
 
 ```
