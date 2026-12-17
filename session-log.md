@@ -4,6 +4,21 @@ Newest entries first. Reconstructed from the commit history on `main`; entries b
 
 ---
 
+## 2026-12-16 — README rebuilt on the framework's showcase Overview layout
+
+- **Changed:** `README.md` restructured into the framework's Overview layout (🌟 Overview → 🚀 Key Features → 📚 Documentation → 🏗️ Architecture & Tech Stack → 🔒 Data, Privacy & Persistence → 📁 Project Directory Structure → 💻 Getting Started Locally → 🛠️ Build & Scripts → 📦 Standalone Single-File Edition → ⚙️ Configuration & URL Parameters → 📄 License & Source). No code changed, so no Debugging Index items moved.
+- **Corrected a false label.** The previous README listed a 🔖 **Custom Note** marker. No such label exists: `MarkerBar.tsx` defines the fifth category as **`Note / Bookmark`** (`custom`, Slate `#94a3b8`). All five marker labels, colours and icons are now quoted from `MarkerBar.tsx`.
+- **Vendor naming removed (owner decision).** All Palantir / Foundry / OSDK / AIP branding was stripped from the prose; the `ReviewPanel` capability is now described as an optional **`Recorder & Media Set Sync`** — which is the real on-screen panel heading. Two factual file names remain, deliberately, because removing them would make the directory tree and the file references false: `public/foundryConfig.json` and `src/services/osdkService.ts`.
+  - **Known gap this creates:** the on-screen button still reads `Sync to Palantir Foundry` (plus `Uploading to Foundry...` and `Synced to Foundry AIP`), so the README no longer quotes a label the operator can see. Renaming those labels in `ReviewPanel.tsx` is the only way to close the gap honestly; flagged as an owner decision, not taken here.
+  - The media-set URL parameters are pointed at the deployment guide rather than listed, since they carry environment-specific identifiers.
+- **Build-script divergence stated plainly.** The script table says `build` produces `dist/` and **`build:standalone` is the deliverable build**, because this app has not adopted the framework's `build` / `build:dist` split.
+- **Docs updated:** `README.md`; Obsidian mirror `MP3-Transcriber/README.md` (previous version kept at `archive/README (pre-2026-12-16).md`); `session-log.md`.
+- **Verified by script:** diagram lines all 72 chars; all 20 bold-backticked UI labels found in `src/`; all five marker hexes found in `MarkerBar.tsx`; `mp3_transcriber_db` and the `__MP3_WORKER_CODE__` / `__PCM_WORKLET_CODE__` globals confirmed in source and bundler; both artifacts 776.9 KB match the files on disk; Debugging Index range ends at `14.3`; all 6 npm scripts documented and none invented; every directory-tree entry exists; mirror byte-identical to the repo file.
+- **Handoff to file-merger:** Ready to commit. Take the file list from `git status --porcelain`, never from a written list. Suggested message: `docs: rebuild the Overview on the showcase layout and drop vendor naming`. **No `src/` change, so no rebuild is needed** — both committed standalone variants are still current at 776.9 KB each.
+- **Follow-ups:** Decide whether to rename the Foundry-branded button labels in `ReviewPanel.tsx`; decide whether to adopt the framework `build` / `build:dist` split. Either change requires re-syncing this README.
+
+---
+
 ## 2026-12-13 (final) — One edition: the Palantir / Interviewer variant is retired
 
 The owner accepted a **single edition**. `main` builds the C2IA Observer Tools edition only; the Palantir / Interviewer variant is no longer produced by any build.

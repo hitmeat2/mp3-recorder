@@ -1,175 +1,204 @@
 # MP3 Transcriber & Recorder
 
-> **Enterprise In-Browser MP3 Audio Recording, Timeline Bookmarking & Crash-Resilient Transcription Pipeline**  
-> **Edition:** C2IA Observer Tools — the running app is titled `C2IA MP3 Recorder`, uses **Lead Observer / Primary Respondent** terminology, and ships as desktop and mobile single-file builds.  
-> Optimized for **Palantir Foundry / OSDK**, AIP Speech-to-Text pipelines, and air-gapped browser environments.
+> **In-browser interview recording with timeline bookmarking, crash-resilient capture and one-click export for transcription.**  
+> **Deliverable:** `mp3-transcriber-standalone.html` (776.9 KB) and `mp3-transcriber-standalone-mobile.html` (776.9 KB) — self-contained HTML files. No install, no server, no account.  
+> **Project Folder:** `<app-root>`  
+> **Edition:** The running app is titled `C2IA MP3 Recorder` and uses **Lead Observer / Primary Respondent** terminology.  
+> **Stack:** React 18 + TypeScript 5 + Vite 5 + `lucide-react`  
+> **Date:** December 2026  
 
-[![Vite](https://img.shields.io/badge/Vite-5.4-646CFF?style=flat&logo=vite&logoColor=white)](https://vitejs.dev/)
-[![React](https://img.shields.io/badge/React-18.3-61DAFB?style=flat&logo=react&logoColor=black)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.6-3178C6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![License](https://img.shields.io/badge/License-Proprietary-blue.svg)](#)
+[![React](https://img.shields.io/badge/React-18.3.1-61dafb.svg)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.6.3-3178c6.svg)](https://www.typescriptlang.org/)
+[![Vite](https://img.shields.io/badge/Vite-5.4.11-646cff.svg)](https://vite.dev/)
+[![Lucide Icons](https://img.shields.io/badge/Lucide-React-f56565.svg)](https://lucide.dev/)
+[![Client Side](https://img.shields.io/badge/Architecture-100%25%20Client--Side-brightgreen.svg)](#-data-privacy--persistence)
+[![Standalone Bundle](https://img.shields.io/badge/Deliverable-Single--File%20HTML-14b8a6.svg)](#-standalone-single-file-edition)
 
 ---
 
 ## 🌟 Overview
 
-**MP3 Transcriber** is a secure, browser-native interview recording and timeline bookmarking application designed for high-stakes operational interviews, field audio collection, and direct ingestion into enterprise data platforms like **Palantir Foundry**.
+**MP3 Transcriber & Recorder** is a browser-native interview recorder for observers running
+high-stakes operational interviews and field audio collection. It captures microphone audio, lets the
+observer drop categorized bookmarks on the timeline while the interview is still running, and exports
+the finished recording together with structured metadata and a ready-to-paste transcription prompt.
 
-Running entirely on the client side, it captures pristine microphone audio, samples PCM data via `AudioWorklet`, encodes 128 kbps MP3 slices off the main thread using an in-memory `lamejs` Web Worker, and safeguards recordings against sudden browser crashes with continuous 2-second IndexedDB persistence.
+It runs entirely on the client side: an `AudioWorklet` samples raw PCM, a Web Worker encodes 128 kbps
+MP3 slices off the main thread so the UI never stutters, and every 2 seconds the encoded buffer is
+written into IndexedDB (`mp3_transcriber_db`) — so a crashed or closed tab loses nothing. Both
+desktop and mobile editions ship as single self-contained HTML files.
 
 ---
 
 ## 🚀 Key Features
 
-### 🎙️ 1. Studio-Grade Capture & Real-Time Visualization
-- **Live Oscilloscope Waveform**: Real-time 60fps canvas visualizer powered by `AudioContext` and `AnalyserNode`.
-- **Level Metering & Clipping Alerts**: Dynamic volume decibel meter with color transitions and peak clipping warnings (>90%).
-- **Seamless Transport**: Record, Pause (holding buffer continuity without creating separate files), Resume, and End Interview controls.
+### 🎙️ 1. Studio-Grade Capture & Live Visualization (`src/components/RecorderHUD.tsx`, `src/components/WaveformVisualizer.tsx`, `src/services/audioRecorder.ts`)
+- **Live oscilloscope:** A real-time canvas waveform driven by `AudioContext` and `AnalyserNode`.
+- **Level metering:** An **`Input Meter`** with colour transitions and a **`CLIPPING`** warning on peaks.
+- **Full transport:** **`Start Interview`**, **`Pause`**, **`Resume`**, **`End Interview`** and **`Cancel / Back`** — pausing holds buffer continuity rather than starting a second file.
 
-### 🛡️ 2. Zero-Data-Loss Crash Resilience
-- **Continuous 2-Second Slicing**: Audio buffers are written every 2 seconds into IndexedDB (`mp3_transcriber_db`).
-- **Instant Crash Recovery**: If a tab closes, crashes, or reloads mid-interview, `RecoveryBanner` immediately detects the uncommitted session and restores the audio buffer and all marker metadata.
+### 🛡️ 2. Zero-Data-Loss Crash Recovery (`src/services/storageService.ts`, `src/components/RecoveryBanner.tsx`)
+- **Continuous 2-second slicing:** Encoded audio is committed to IndexedDB (`mp3_transcriber_db`) every 2 seconds while recording.
+- **Instant recovery:** If the tab closes, crashes or reloads mid-interview, a banner offers **`Recover & Review`** or **`Discard`**, restoring both the audio buffer and all marker metadata.
 
-### ⚡ 3. Off-Thread Background MP3 Encoding
-- **Web Worker MP3 Engine**: Audio compression runs inside a dedicated Web Worker via `lamejs`, preventing UI thread stutter or frame drops during heavy operations.
-- **Native Rollback Support**: Automatic fallback to browser-native `MediaRecorder` (`audio/webm;codecs=opus` or `audio/mp4`) if Web Workers are restricted by host browser security policies.
+### ⚡ 3. Off-Thread MP3 Encoding (`public/mp3Worker.js`, `public/lame.all.js`, `public/pcmWorkletProcessor.js`)
+- **Worker-based compression:** Mono MP3 encoding at 128 kbps runs inside a dedicated Web Worker, keeping the main thread free for the waveform and the UI.
+- **Automatic rollback:** Falls back to the browser's native `MediaRecorder` (`audio/webm;codecs=opus` or `audio/mp4`) if Web Workers are restricted by host browser policy.
 
-### 📌 4. In-Flight Timeline Bookmarking
-- **One-Click Categorized Markers**:
-  - 💡 **Key Quote** (Amber)
-  - ❓ **Follow-up** (Sky Blue)
-  - ⚡ **Action Item** (Purple)
-  - 🔄 **Topic Shift** (Emerald)
-  - 🔖 **Custom Note** (Slate)
-- **Millisecond Precision**: Automatically tags the exact audio time offset (`hh:mm:ss`) with inline quick-note annotations.
+### 📌 4. In-Flight Timeline Bookmarking (`src/components/MarkerBar.tsx`, `src/components/ActiveMarkersList.tsx`)
+- **Five one-click categories**, each stamped with the exact audio offset (`hh:mm:ss`) and an optional inline quick note:
 
-### 🎧 5. Interactive Review & Synchronized Playback
-- **Seekable Waveform / Marker Playback**: Clicking any timeline bookmark automatically jumps the audio player to that exact timestamp.
-- **One-Click Local Exports**: Download the finalized MP3 file (`<Title>_<SessionID>_<Timestamp>.mp3`) and structured JSON metadata.
+  | Marker | Colour | Icon |
+  |---|---|---|
+  | **`Key Quote`** | Amber `#fbbf24` | `Sparkles` |
+  | **`Follow-up`** | Sky `#38bdf8` | `HelpCircle` |
+  | **`Action Item`** | Purple `#a855f7` | `CheckSquare` |
+  | **`Topic Shift`** | Emerald `#10b981` | `RefreshCw` |
+  | **`Note / Bookmark`** | Slate `#94a3b8` | `Bookmark` |
 
-### 🏢 6. Palantir Foundry / OSDK Integration & Standalone Deployment
-- **Foundry Ingestion**: Direct multipart binary upload into Foundry Media Sets and Ontology Action triggers for AIP Speech-to-Text pipelines.
-- **Config Flexibility**: Supports static config, environment variables, or zero-config URL query parameters (`?mediaSetRid=...&mock=false`).
-- **Standalone Edition**: Compiles down to a single, zero-dependency `mp3-transcriber-standalone.html` file (776.9 KB desktop, 777.0 KB mobile) that embeds all CSS, workers, and libraries for embedding inside Palantir Slate or Workshop HTML iframes.
+### 📋 5. Planned Subtopics & Learning Demands CSV Import (`src/components/MetadataForm.tsx`, `src/utils/csvParser.ts`, `src/components/SubtopicHoverCard.tsx`)
+- **Two ways to plan:** A `*`-delimited list of planned discussion points, or **`Import CSV`** of a Learning Demands sheet (`Short Description`, `Event / Exercise`, `Event-Specific Demand`, `Observation Criteria`, `Assessed Unit`, `Warfighting Function`) using the same RFC 4180 contract as the Learning Demand Targets app; **`Clear CSV`** removes it.
+- **Context while recording:** A **Key Topic** marker surfaces that row's supporting detail in a hover card without leaving the recording screen.
+
+### 🎧 6. Review, Export & Media-Set Sync (`src/components/ReviewPanel.tsx`, `src/utils/transcriberPrompt.ts`, `src/services/osdkService.ts`)
+- **Seekable marker playback:** Clicking any bookmark jumps the player to that exact timestamp.
+- **Three local exports:** the finished MP3, **`Export JSON Metadata`**, and **`Download AI Prompt`** — a structured prompt from `buildTranscriberPrompt()` asking a model for a verbatim diarized transcript plus an analytical summary, with explicit marker-priority rules.
+- **Optional enterprise sync:** A **`Recorder & Media Set Sync`** panel uploads the finished binary and triggers the configured ingestion action; it is disabled until connection settings are supplied, and **`New Interview`** resets the workspace.
 
 ---
 
 ## 📚 Documentation
 
+This project follows the Web App Framework documentation set, mirrored to Obsidian. Additional
+deployment and tech-evaluation guides live alongside these in the repo root.
+
 | Document | Repo file | For |
 |---|---|---|
-| Overview (this hub) | `README.md` | Everyone |
-| Agents Guide | `AGENTS.md` | Developers, AI agents |
-| Architecture & Data Model | `ARCHITECTURE.md` | Developers |
-| Debugging Index | `DEBUGGING_INDEX.md` | Devs, testers, bug reporters |
-| How To Run Locally | `HOW_TO_RUN_LOCALLY.md` | Developers |
-| How To Guide | `HOW_TO_GUIDE.md` | Operators |
-| Deployment Guide (Workshop) | `DEPLOYMENT_GUIDE.md` | Developers, hosts |
+| Overview *(this hub)* | `README.md` | Everyone |
+| [[Agents Guide]] | `AGENTS.md` | Developers, AI agents |
+| [[Architecture & Data Model]] | `ARCHITECTURE.md` | Developers |
+| [[Debugging Index]] | `DEBUGGING_INDEX.md` | Devs, testers, bug reporters |
+| [[How To Run Locally]] | `HOW_TO_RUN_LOCALLY.md` | Developers |
+| [[How To Guide]] | `HOW_TO_GUIDE.md` | Operators |
+| [[New User Guide — Getting Started with MP3 Transcriber]] | `Informationals/New User Guide — Getting Started with MP3 Transcriber.md` | New users |
+| [[Executive Summary — Capability & Enterprise Value]] | `Informationals/Executive Summary — Capability & Enterprise Value.md` | Leadership, security |
+| [[Standalone Deployment Guide]] | `DEPLOYMENT_GUIDE.md`, `STANDALONE_DEPLOYMENT_GUIDE.md` | Developers, hosts |
+| [[How-To Flowchart Image Prompt]] | *(Obsidian only)* | Whoever makes the onboarding poster |
 | Session log | `session-log.md` | Developers, agents |
-| New User Guide | `Informationals/New User Guide — Getting Started with MP3 Transcriber.md` | New users |
-| Executive Summary | `Informationals/Executive Summary — Capability & Enterprise Value.md` | Leadership, security |
 
-Foundry-specific guides, kept alongside the set above:
-
-| Document | Covers |
-|---|---|
-| `STANDALONE_DEPLOYMENT_GUIDE.md` | Building and deploying the single-file HTML build to Slate / Workshop |
-| `HOW_TO_MANUALLY_DEPLOY_WITHOUT_GIT.md` | Deploying with no Git remote access |
-| `FOUNDRY_CODE_REPO_PUSH_GUIDE.md` | Pushing local code to Foundry Code Repositories |
-| `TECH_STACK_EVALUATION.md` | The recording-architecture decision record |
-
----
-
-### 📋 7. Planned Subtopics & Learning Demands CSV Import
-
-The cogwheel panel on the metadata step accepts a `*`-delimited list of planned discussion points, or imports a **Learning Demands CSV** (`Short Description`, `Event / Exercise`, `Event-Specific Demand`, `Observation Criteria`, `Assessed Unit`, `Warfighting Function`) using the same RFC 4180 contract as the Learning Demand Targets app. During recording, a **Key Topic** marker surfaces that row's supporting detail in a hover card.
-
-### 🤖 8. AI Transcriber Prompt Export
-
-`buildTranscriberPrompt()` generates a structured prompt asking a model for a verbatim diarized transcript plus an analytical summary, with explicit marker-priority rules. Exported alongside the audio and the JSON metadata.
-
-### 📱 9. Desktop & Mobile Single-File Variants
-
-`npm run build:standalone` emits both `mp3-transcriber-standalone.html` (776.9 KB) and `mp3-transcriber-standalone-mobile.html` (777.0 KB). The bundler stamps `window.__APP_VARIANT__`; `?variant=mobile` forces the mobile layout from either file.
+Report bugs against the numbered items in `DEBUGGING_INDEX.md` (`1.1`–`14.3`) — for example
+"check `4.3` and `7.2`" — rather than describing them in prose.
 
 ---
 
 ## 🏗️ Architecture & Tech Stack
 
-```
-┌────────────────────────────────────────────────────────────────────────┐
-│                          Browser Client Layer                          │
-│                                                                        │
-│  ┌───────────────────────┐              ┌───────────────────────────┐  │
-│  │   Metadata Wizard     │ ──────────> │   Live Recording HUD      │  │
-│  │ (Observer/Roster)     │              │ (AnalyserNode & Waveform) │  │
-│  └───────────────────────┘              └─────────────┬─────────────┘  │
-│                                                       │                │
-│                                   ┌───────────────────┴─────────────┐  │
-│                                   │ MediaStream & AudioWorklet Node │  │
-│                                   └───────────────────┬─────────────┘  │
-│                                                       │ Raw PCM        │
-│                                                       ▼                │
-│                            ┌────────────────────────────────────────┐  │
-│                            │    Web Worker Background Encoder       │  │
-│                            │   (lamejs mono MP3 @ 128 kbps)         │  │
-│                            └───────────────────┬────────────────────┘  │
-│                                                │ MP3 Slices (2s)       │
-│                                                ▼                        │
-│                            ┌────────────────────────────────────────┐  │
-│                            │   IndexedDB (mp3_transcriber_db)       │  │
-│                            │   Continuous Persistence & Recovery    │  │
-│                            └───────────────────┬────────────────────┘  │
-│                                                │ Complete Blob         │
-│                                                ▼                        │
-│  ┌──────────────────────────────────────────────────────────────────┐  │
-│  │                      Review & Dispatch Layer                     │  │
-│  │   • Seekable Marker Player   • MP3 & JSON Download               │  │
-│  │   • Palantir Media Set Binary Upload & OSDK Ontology Actions     │  │
-│  └──────────────────────────────────────────────────────────────────┘  │
-└────────────────────────────────────────────────────────────────────────┘
+```text
+┌──────────────────────────────────────────────────────────────────────┐
+│                      Browser Client (no server)                      │
+│                                                                      │
+│   ┌────────────────────────┐        ┌────────────────────────────┐   │
+│   │ MetadataForm           │ ─────▶ │ RecorderHUD + MarkerBar    │   │
+│   │ observer, respondents, │        │ waveform, meter, markers   │   │
+│   │ planned subtopics /CSV │        └─────────────┬──────────────┘   │
+│   └────────────────────────┘                      │ raw PCM          │
+│                                                   ▼                  │
+│                            ┌────────────────────────────────────┐    │
+│                            │ AudioWorklet ─▶ Web Worker encoder │    │
+│                            │ mono MP3 @ 128 kbps, off-thread    │    │
+│                            └─────────────────┬──────────────────┘    │
+│                                              │ 2-second slices       │
+│                                              ▼                       │
+│                            ┌────────────────────────────────────┐    │
+│                            │ IndexedDB  mp3_transcriber_db      │    │
+│                            │ continuous persistence & recovery  │    │
+│                            └─────────────────┬──────────────────┘    │
+│                                              │ complete blob         │
+│                                              ▼                       │
+│   ┌──────────────────────────────────────────────────────────────┐   │
+│   │ ReviewPanel — seekable playback, MP3 / JSON / AI prompt,     │   │
+│   │ optional media-set sync                                      │   │
+│   └──────────────────────────────────────────────────────────────┘   │
+└──────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Frontend Core**: React 18, TypeScript, Vite
-- **UI Components & Icons**: Tailwind CSS, Lucide React
-- **Audio Processing**: Web Audio API (`AudioContext`, `AnalyserNode`, `AudioWorklet`)
-- **Compression**: `lamejs` running inside Web Workers
-- **Client Storage**: IndexedDB (Native browser database)
-- **Enterprise Sync**: Palantir Foundry `@osdk/client`
+- **Frontend Core:** React 18.3.1, TypeScript 5.6.3, Vite 5.4.11
+- **UI & Icons:** Hand-written CSS (no CSS framework), `lucide-react`
+- **Audio:** Web Audio API — `AudioContext`, `AnalyserNode`, `AudioWorklet`
+- **Compression:** LAME (`public/lame.all.js`) inside a Web Worker
+- **Client Storage:** IndexedDB — `mp3_transcriber_db`
+- **Bundling:** Vite production build plus `scripts/build-standalone.mjs` (desktop + mobile variants)
+- **Backend:** None. The app runs with no server of its own.
+
+Full type definitions, the recovery protocol and the component tree are in
+[[Architecture & Data Model]].
+
+---
+
+## 🔒 Data, Privacy & Persistence
+
+- **Recordings stay on the device.** Audio, markers and metadata live in the browser's own IndexedDB (`mp3_transcriber_db`) for the duration of a session; nothing is transmitted while you record.
+- **The built file loads with zero external requests.** No CDN, no analytics, and `index.html` deliberately loads no webfont, so the standalone file works offline and in proxy-restricted environments.
+- **Data leaves only when you choose.** Audio moves off the machine in exactly two ways: the local downloads (MP3, JSON metadata, AI prompt), and the optional media-set sync, which stays disabled until connection settings are supplied.
+- **Microphone access needs a secure context.** Browsers grant `getUserMedia` only over `https://` or `http://localhost`.
+- **Private/Incognito windows clear storage when they close.** Use a normal browser profile for interviews you need to keep.
 
 ---
 
 ## 📁 Project Directory Structure
 
 ```text
-MP3-Transcriber/
-├── public/                       # Static assets served untouched
-│   ├── lame.all.js               # LAME MP3 encoder library
-│   ├── mp3Worker.js              # Dedicated audio encoding Web Worker
-│   └── foundryConfig.json        # Static Foundry connection parameters (optional)
-├── src/
-│   ├── components/               # React UI Components
-│   │   ├── ActiveMarkersList.tsx # In-flight timeline bookmark list
-│   │   ├── MarkerBar.tsx         # Color-coded categorization buttons
-│   │   ├── MetadataForm.tsx      # Pre-interview participant wizard
-│   │   ├── RecorderHUD.tsx       # Live audio console, timer & level meter
-│   │   ├── RecoveryBanner.tsx    # Crash detection & recovery banner
-│   │   ├── ReviewPanel.tsx       # Review player, export & Palantir sync
-│   │   └── WaveformVisualizer.tsx# Oscilloscope canvas visualizer
-│   ├── services/
-│   │   ├── audioRecorder.ts      # Audio capture, worker bridge & rollback
-│   │   ├── storageService.ts     # IndexedDB chunking, sessions & recovery
-│   │   └── osdkService.ts        # Foundry Media Set upload & Ontology actions
-│   ├── types/                    # Core TypeScript definitions
-│   │   └── index.ts              # InterviewMetadata, Participant, Markers
-│   ├── App.tsx                   # Top-level state machine & navigation
-│   └── main.tsx                  # React DOM entry point
-├── AGENTS.md                     # Agent & engineering handbook
-├── HOW_TO_RUN_LOCALLY.md         # Detailed local execution guide
-├── STANDALONE_DEPLOYMENT_GUIDE.md# Single-file HTML compilation manual
-├── package.json                  # Dependencies & build scripts
-├── tsconfig.json                 # TypeScript compiler configuration
-└── vite.config.ts                # Vite bundler configuration
+<app-root>/
+├── README.md                               # This overview hub
+├── AGENTS.md                               # Developer & agent handbook + doc sync rule
+├── ARCHITECTURE.md                         # Types, storage, component tree, build
+├── DEBUGGING_INDEX.md                      # Numbered feature inventory (1.1–14.3)
+├── HOW_TO_RUN_LOCALLY.md                   # Dev server, builds, troubleshooting
+├── HOW_TO_GUIDE.md                         # Complete operator manual
+├── DEPLOYMENT_GUIDE.md                     # Hosting the app
+├── STANDALONE_DEPLOYMENT_GUIDE.md          # Single-file HTML deployment detail
+├── TECH_STACK_EVALUATION.md                # Recording-architecture decision record
+├── session-log.md                          # Dated log of each working session
+├── Informationals/
+│   ├── New User Guide — Getting Started with MP3 Transcriber.md
+│   └── Executive Summary — Capability & Enterprise Value.md
+├── mp3-transcriber-standalone.html         # Committed desktop build (776.9 KB)
+├── mp3-transcriber-standalone-mobile.html  # Committed mobile build (776.9 KB)
+├── index.html                              # Vite entry point; loads no webfont, by design
+├── package.json                            # Dependencies & npm scripts
+├── tsconfig.json                           # TypeScript compiler options
+├── vite.config.ts                          # base './', port 3000, COOP/COEP headers
+├── public/
+│   ├── lame.all.js                         # LAME MP3 encoder library
+│   ├── mp3Worker.js                        # Audio encoding Web Worker
+│   ├── pcmWorkletProcessor.js              # AudioWorklet PCM sampler
+│   └── foundryConfig.json                  # Optional static media-set connection settings
+├── scripts/
+│   └── build-standalone.mjs                # Inlines dist/, workers and worklet into one file
+└── src/
+    ├── App.tsx                             # Top-level state machine & navigation
+    ├── main.tsx                            # React DOM entry point
+    ├── index.css                           # Global styles and theme
+    ├── types/
+    │   └── index.ts                        # InterviewMetadata, Participant, markers
+    ├── utils/
+    │   ├── appVariant.ts                   # Desktop / mobile variant resolution
+    │   ├── csvParser.ts                    # RFC 4180 Learning Demands CSV parser
+    │   └── transcriberPrompt.ts            # buildTranscriberPrompt()
+    ├── services/
+    │   ├── audioRecorder.ts                # Capture, worker bridge & native rollback
+    │   ├── storageService.ts               # IndexedDB chunking, sessions & recovery
+    │   └── osdkService.ts                  # Media-set upload & ingestion action
+    └── components/
+        ├── MetadataForm.tsx                # Pre-interview participant wizard
+        ├── RecorderHUD.tsx                 # Live console, timer & level meter
+        ├── WaveformVisualizer.tsx          # Oscilloscope canvas
+        ├── MarkerBar.tsx                   # Colour-coded marker buttons
+        ├── ActiveMarkersList.tsx           # In-flight bookmark list
+        ├── SubtopicHoverCard.tsx           # Planned-subtopic detail hover card
+        ├── RecoveryBanner.tsx              # Crash detection & recovery
+        ├── ReviewPanel.tsx                 # Playback, exports & media-set sync
+        └── UserGuideModal.tsx              # In-app operator guide
 ```
 
 ---
@@ -177,80 +206,85 @@ MP3-Transcriber/
 ## 💻 Getting Started Locally
 
 ### Prerequisites
-- **Node.js**: v18.0.0 or higher
-- **Package Manager**: `npm` (v9+) or `pnpm`
-- **Supported Browsers**: Google Chrome, Microsoft Edge, Mozilla Firefox, or Safari (Chromium-based browser recommended for full AudioWorklet performance).
+- **Node.js:** current LTS (20 or later)
+- **Package manager:** `npm` (v9+)
+- **Browser:** a Chromium-based browser is recommended for full `AudioWorklet` performance; Firefox and Safari also work.
 
 ### Installation & Development
 
-1. **Clone the repository**:
+1. **Clone the repository:**
    ```bash
    git clone https://github.com/hitmeat2/mp3-recorder.git
    cd mp3-recorder
    ```
-
-2. **Install dependencies**:
+2. **Install dependencies:**
    ```bash
    npm install
    ```
-
-3. **Start the local development server**:
+3. **Start the dev server:**
    ```bash
    npm run dev
    ```
+4. **Open in your browser:** [http://localhost:3000](http://localhost:3000) (Vite moves to `3001` if the port is busy).
 
-4. **Open in browser**:
-   Navigate to [http://localhost:3000](http://localhost:3000).
+> **Secure context required:** Browsers grant microphone access (`navigator.mediaDevices.getUserMedia`)
+> only over `https://` or `http://localhost`. Recording therefore cannot be tested by opening the
+> standalone file from `file://` — use the dev server or an HTTPS host.
 
-> **Important**: Browsers strictly require a **Secure Context** (`https://` or `http://localhost`) to grant microphone access (`navigator.mediaDevices.getUserMedia`).
+Step-by-step setup and troubleshooting live in [[How To Run Locally]].
 
 ---
 
 ## 🛠️ Build & Scripts
 
+> **Note:** this app has not yet adopted the framework's `build` / `build:dist` split. Here, `build`
+> produces `dist/` and **`build:standalone` is the script that emits the single-file HTML.**
+
 | Command | Description |
 |---|---|
-| `npm run dev` | Starts Vite local development server with Hot Module Replacement (HMR) at port `3000`. |
-| `npm run build` | Runs TypeScript type checking (`tsc`) and compiles optimized production assets into `dist/`. |
-| `npm run preview` | Serves the production build locally to test bundle integrity before deployment. |
+| `npm run dev` | Starts the Vite dev server with HMR on port `3000`. |
+| `npm run build` | `tsc && vite build` — production output in `dist/` only. |
+| `npm run build:standalone` | Runs `build`, then emits both single-file HTML variants. **This is the deliverable build.** |
+| `npm run build:standalone:desktop` | Emits `mp3-transcriber-standalone.html` only. |
+| `npm run build:standalone:mobile` | Emits `mp3-transcriber-standalone-mobile.html` only. |
+| `npm run preview` | Serves `dist/` locally (default port `4173`) to test the production build. |
 
----
-
-## 🌐 Palantir Foundry Configuration
-
-The app seamlessly integrates with Palantir Foundry Media Sets and AIP Speech-to-Text pipelines.
-
-### Connecting Without Hardcoding Secrets
-You can point the application to your Foundry environment using three methods:
-
-1. **URL Query Parameters** (ideal for Slate or Workshop iframe embeds):
-   ```text
-   http://localhost:3000/?mediaSetRid=ri.media-sets.main.set.12345&mock=false
-   ```
-2. **Static Config File**:
-   Update `public/foundryConfig.json`:
-   ```json
-   {
-     "mediaSetRid": "ri.media-sets.main.set.YOUR_RID_HERE",
-     "mockUpload": false
-   }
-   ```
-3. **Environment Variables**:
-   Set `VITE_PALANTIR_MEDIA_SET_RID` and `VITE_MOCK_UPLOAD=false` in `.env.local`.
+**Rebuild with `npm run build:standalone` before any commit that changes `src/`.**
 
 ---
 
 ## 📦 Standalone Single-File Edition
 
-For air-gapped environments or Palantir Workshop/Slate instances where external script hosting is restricted, the project can be bundled into a single file (`mp3-transcriber-standalone.html`).
+`npm run build:standalone` produces two deliverables, each 776.9 KB:
 
-- Inlines all CSS, JS, React runtime, and icons.
-- Inlines the LAME Web Worker code via `window.__MP3_WORKER_CODE__` and instantiates it via `URL.createObjectURL(blob)`.
-- Requires zero network calls or external CDN dependencies.
-- See [STANDALONE_DEPLOYMENT_GUIDE.md](./STANDALONE_DEPLOYMENT_GUIDE.md) for full deployment details.
+- `mp3-transcriber-standalone.html` — desktop layout
+- `mp3-transcriber-standalone-mobile.html` — mobile layout
+
+Both inline all CSS, JavaScript, the React runtime and the Lucide icon set, and make **zero external
+requests** on load. The MP3 encoder and the PCM worklet are inlined as `window.__MP3_WORKER_CODE__`
+and `window.__PCM_WORKLET_CODE__` strings and started from Blob URLs, so no separate worker file has
+to be served. The bundler stamps `window.__APP_VARIANT__`, and `?variant=mobile` forces the mobile
+layout from either file.
+
+Serve over HTTPS (or `localhost`) wherever recording is required — see the secure-context note above.
+Hosting options and the verification checklist are in [[Standalone Deployment Guide]].
 
 ---
 
-## 📄 License
+## ⚙️ Configuration & URL Parameters
 
-Proprietary — Built for enterprise audio recording, transcription, and Palantir Foundry AIP pipelines.
+| Parameter | Values | Effect |
+|---|---|---|
+| `variant` | `desktop` \| `mobile` | Forces the layout from either built file (`?variant=mobile`). |
+
+The optional media-set sync reads its connection settings from `public/foundryConfig.json`, from
+build-time environment variables, or from URL query parameters; the full parameter list and the
+precedence order are documented in [[Standalone Deployment Guide]] rather than here, because they
+carry environment-specific identifiers.
+
+---
+
+## 📄 License & Source
+
+- **Repository:** [https://github.com/hitmeat2/mp3-recorder](https://github.com/hitmeat2/mp3-recorder)
+- **License:** Private project — `package.json` sets `"private": true` and declares no licence.
